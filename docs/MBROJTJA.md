@@ -101,3 +101,11 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 7. **Si e dini që kodi është korrekt?**
    Testet: struktura e kromozomit kundrejt rrjetit zyrtar, funksioni i shpejtësisë kundrejt atij zyrtar,
    Dijkstra dhe DP kundrejt brute force, optimizuesit mbi funksionin sferë. `python tasks.py test`.
+8. **Pse roveri nuk i arrin 4 mostra?**
+   Tri prej tyre kanë rrugë shumë të gjata (T_min > 200 hapa): me shpejtësi mesatare ~0.6 nuk mjaftojnë 500
+   hapat. E katërta (harta 5, skenari 5) është rast i veçantë: mostra ndodhet 1.6 piksel *jashtë* zonës që kodi
+   zyrtar e lejon (x ≤ 2748). Kodi kontrollon "doli nga harta?" para "arriti mostrën?", kështu që roveri duhet të
+   ndalet në një rrip prej ~4.4 pikselësh. Roveri ynë arriti 2.2 piksel nga mostra, por në anën e gabuar të kufirit.
+9. **Si e gjetët këtë?**
+   Duke krahasuar distancën përfundimtare (2.2 px, pra brenda rrezes 6 px) me rezultatin zyrtar ("nuk arriti"),
+   dhe pastaj duke lexuar rendin e kontrolleve në `run_single_scenario` dhe kufijtë e hartës.

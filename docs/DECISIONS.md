@@ -192,3 +192,15 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Consequence:** subsets are fine for coarse searches (random search baseline, early experiments), but the
   final fine tuning (Decisions 5 and 10) evaluates all 30 scenarios — which is also exactly the official
   objective, so there is no hidden test set to over-fit to.
+
+## Finding — why 4 samples are missed
+Checked with the best solution (official fitness 2.139):
+- **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);
+  with a mean speed factor of ~0.6 the 500 steps are not enough. The rover ends 1 412, 500 and 419 px away.
+  Only faster forms / better morph timing / better steering (Decisions 6–7) can fix these.
+- **Map 5/scenario 5 is special:** the sample lies at x = 2749.6, but the official code ends a scenario as
+  "left the map" as soon as x > 2748 (MIN_BORDER_DISTANCE = 52 px), and it checks this *before* checking
+  the sample. The sample is therefore 1.6 px outside the allowed area and can only be collected by stopping
+  inside a ~4.4 px-wide strip (2743.6 ≤ x ≤ 2748 within 6 px of the sample). Our rover reached 2.2 px from the
+  sample — but on the wrong side of the border, so it scores as a failure (d/d0 = 0.001). With steps of up to
+  11 px this is largely a matter of luck; approaching along the border instead of across it would help.
