@@ -236,6 +236,45 @@ The two big remaining sources of loss are the morph cooldown and steering throug
 decisions based on the terrain *ahead*. Our attempts to learn them (imitation learning, Decision 8;
 random-feature morph policy, Decision 9) have not beaten the hand-designed controller yet.
 
+**Best solution, every scenario** (`scripts/per_scenario.py`; score = (1 + d/d0) · T/T_min, mean = 2.1393):
+
+<details><summary>table of the 30 scenarios</summary>
+
+| map | scenario | T_min (steps) | reached | T / T_min | d / d0 | score |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 139 | yes | 2.045 | 0.000 | 2.045 |
+| 1 | 2 | 168 | yes | 2.091 | 0.000 | 2.091 |
+| 1 | 3 | 183 | yes | 1.963 | 0.000 | 1.963 |
+| 1 | 4 | 229 | yes | 1.834 | 0.000 | 1.834 |
+| 1 | 5 | 198 | yes | 1.478 | 0.000 | 1.478 |
+| 2 | 1 | 316 | no | 1.583 | 0.406 | 2.227 |
+| 2 | 2 | 127 | yes | 2.095 | 0.000 | 2.095 |
+| 2 | 3 | 180 | yes | 2.050 | 0.000 | 2.050 |
+| 2 | 4 | 188 | yes | 2.453 | 0.000 | 2.453 |
+| 2 | 5 | 84 | yes | 2.584 | 0.000 | 2.584 |
+| 3 | 1 | 159 | yes | 2.296 | 0.000 | 2.296 |
+| 3 | 2 | 70 | yes | 2.665 | 0.000 | 2.665 |
+| 3 | 3 | 317 | no | 1.580 | 0.143 | 1.806 |
+| 3 | 4 | 142 | yes | 2.056 | 0.000 | 2.056 |
+| 3 | 5 | 51 | yes | 2.529 | 0.000 | 2.529 |
+| 4 | 1 | 119 | yes | 2.160 | 0.000 | 2.160 |
+| 4 | 2 | 22 | yes | 3.144 | 0.000 | 3.144 |
+| 4 | 3 | 137 | yes | 1.685 | 0.000 | 1.685 |
+| 4 | 4 | 65 | yes | 2.382 | 0.000 | 2.382 |
+| 4 | 5 | 23 | yes | 1.419 | 0.000 | 1.419 |
+| 5 | 1 | 163 | yes | 2.117 | 0.000 | 2.117 |
+| 5 | 2 | 103 | yes | 2.503 | 0.000 | 2.503 |
+| 5 | 3 | 123 | yes | 1.940 | 0.000 | 1.940 |
+| 5 | 4 | 139 | yes | 2.199 | 0.000 | 2.199 |
+| 5 | 5 | 197 | no | 2.542 | 0.001 | 2.544 |
+| 6 | 1 | 186 | yes | 2.415 | 0.000 | 2.415 |
+| 6 | 2 | 98 | yes | 2.129 | 0.000 | 2.129 |
+| 6 | 3 | 191 | yes | 1.458 | 0.000 | 1.458 |
+| 6 | 4 | 170 | yes | 1.140 | 0.000 | 1.140 |
+| 6 | 5 | 213 | no | 2.350 | 0.179 | 2.771 |
+
+</details>
+
 **Best solution — the 4 forms and the routes (scenario 1 of every map; orange = Dijkstra plan, dots coloured
 by the active form):**
 
