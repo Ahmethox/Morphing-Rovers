@@ -193,6 +193,28 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   final fine tuning (Decisions 5 and 10) evaluates all 30 scenarios — which is also exactly the official
   objective, so there is no hidden test set to over-fit to.
 
+## Decision 12 — Shape search on high-fidelity rollout tracks (rejected)
+- **Question:** the rollout tracks (terrain sampled every 0.25 px along the path the official rover really
+  drives) predict the official fitness much better than the straight segments: for the tuned solution the
+  surrogate gives 2.1390 against an official 2.1403. Does a shape search on these tracks now transfer?
+- **Experiment:** `scripts/rollout_track_search.py`, a (1+1)-ES (sigma 0.3) on the 484 mask genes + theta,
+  starting from the tuned solution, with an official check every 250 surrogate evaluations.
+- **Result:**
+
+  | surrogate evaluations | surrogate | official |
+  |---|---|---|
+  | 0   | 2.1390 | 2.1403 |
+  | 250 | 2.1139 | 2.1838 |
+  | 500 | 2.1115 | 2.1844 |
+
+- **Why:** the tracks are recorded for *one* trajectory. Once the forms change, the speeds change, the rounded
+  positions land on different pixels and (chaos, Decision 9) the rover visits terrain that the tracks do not
+  contain. Good agreement *at* the solution does not imply good agreement in its neighbourhood, and the
+  optimiser goes exactly to the places where the surrogate is wrong (a textbook case of surrogate exploitation).
+- **Consequence:** the search was stopped. Shape changes are only accepted when verified on the official
+  simulator (Decisions 5 and 10); rebuilding the tracks after every accepted step would be the next option,
+  but it costs one official rollout per step and so loses most of the speed advantage.
+
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):
 - **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);

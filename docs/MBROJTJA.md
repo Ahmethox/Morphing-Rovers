@@ -26,7 +26,7 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 | 5. Akordim zyrtar (multi-fidelity) | 6 parametra (θ, fitimi i drejtimit, shkalla e çdo maske) me simulatorin zyrtar. | **2.140** |
 | 6. Kufijtë (Dijkstra, DP) | Sa mund të fitojmë akoma? Dijkstra: me drejtim më të zgjuar 1.887; DP: me kohë optimale ndërrimi 1.853. | analizë |
 | 7. Imitim (DAgger) / politikë me veçori të rastësishme | Provuam t'i mësojmë rrjetit drejtimin dhe ndërrimin nga terreni. Nuk e kaluan 2.140 — rezultat negativ i dokumentuar. | 2.19 / 2.17 |
-| 8. ES direkt në objektivin zyrtar | 44 parametra, kërkim i gjatë me simulatorin zyrtar. | shih README |
+| 8. ES direkt në objektivin zyrtar | 44 parametra (θ, fitimi, 4 shkallë maskash, 38 pesha të daljes), kërkim i gjatë me simulatorin zyrtar mbi të 30 skenarët. | **2.1393** (dorëzuar) |
 
 ---
 

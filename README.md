@@ -223,6 +223,12 @@ Decision 11), so the final tuning always uses all 30 scenarios.
 | (1+1)-ES | **2.108** | 2.177 |
 | genetic algorithm | 2.133 | **2.167** |
 
+The same gap appears with the higher-fidelity rollout tracks (terrain every 0.25 px along the real path):
+they reproduce the official fitness of the tuned solution almost exactly (2.1390 vs 2.1403), yet an ES on
+them lowers the surrogate to 2.111 while the official fitness rises to 2.184 (Decision 12). A surrogate that
+is accurate *at* one solution is not accurate *around* it in a chaotic system, so every shape change of the
+final solution was verified on the official simulator.
+
 #### 4.3 Bounds: how far could we still go?
 | model (all 30 scenarios) | value |
 |---|---|
