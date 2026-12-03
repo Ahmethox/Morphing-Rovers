@@ -39,9 +39,10 @@ MAX_TIME = 500
 class Track:
     """Terrain patches every 1 pixel along the straight segment of one scenario."""
 
-    def __init__(self, length: float, patches: np.ndarray):
+    def __init__(self, length: float, patches: np.ndarray, res: float = 1.0):
         self.length = length                 # d0
-        self.patches = patches               # (ceil(length)+1, 11, 11)
+        self.patches = patches               # (ceil(length / res)+1, 11, 11)
+        self.res = res                       # pixels of path between two patches
 
 
 def build_tracks(udp, scenarios=ALL_SCENARIOS) -> list[Track]:
@@ -60,7 +61,58 @@ def build_tracks(udp, scenarios=ALL_SCENARIOS) -> list[Track]:
     return tracks
 
 
-def run_track(v: np.ndarray, length: float, theta: float = 1.0) -> float:
+def rollout_path(udp, x, map_id: int, scenario_id: int) -> tuple[np.ndarray, np.ndarray]:
+    """Positions and headings of the official rover with chromosome x (until arrival or 500 steps)."""
+    import importlib
+    off = importlib.import_module("official.morphing-rovers")
+    rover = off.Rover(np.asarray(x, dtype=float))
+    start = off.SCENARIO_POSITIONS[map_id][scenario_id][:2].clone()
+    goal = off.SCENARIO_POSITIONS[map_id][scenario_id][2:4]
+    rover.reset(start.clone())
+    d0 = float((goal - start).norm())
+    pos, ang = [start.numpy().astype(float)], [0.0]
+    for _ in range(MAX_TIME):
+        rv, mv = udp.env.extract_local_view(rover.position, rover.angle, map_id)
+        rover.update_rover_state(rv, mv, goal - rover.position, d0)
+        pos.append(rover.position.numpy().astype(float).copy())
+        ang.append(float(rover.angle))
+        if float((goal - rover.position).norm()) <= RADIUS:
+            break
+    # extend the polyline to the sample so that every pixel up to the goal has terrain
+    pos.append(goal.numpy().astype(float))
+    ang.append(ang[-1])
+    return np.array(pos), np.array(ang)
+
+
+def build_tracks_from_rollouts(udp, x, scenarios=ALL_SCENARIOS, res: float = 0.25) -> list[Track]:
+    """Tracks along the path the official rover really drives (higher fidelity than the straight segment).
+
+    With the straight-to-target controller the *geometry* of the path (a short turning arc, then a line to
+    the sample) hardly depends on the forms or on the morph policy, only the speed along it does. So the
+    terrain is sampled every pixel of arc length along the recorded path, with the rover's heading there.
+    'length' is the arc length, the goal test is 'arc length left <= 6'.
+    The official code rounds the position to whole pixels and the speed changes a lot between neighbouring
+    pixels, so we sample every `res` = 0.25 px of arc length (4x more patches, much better fidelity).
+    """
+    tracks = []
+    for m, s in scenarios:
+        pos, ang = rollout_path(udp, x, m, s)
+        seg = np.linalg.norm(np.diff(pos, axis=0), axis=1)
+        arc = np.concatenate([[0.0], np.cumsum(seg)])
+        length = float(arc[-1])
+        patches = []
+        for t in range(int(np.ceil(length / res)) + 1):
+            a = min(t * res, length)
+            i = min(int(np.searchsorted(arc, a, side="right")) - 1, len(seg) - 1)
+            frac = 0.0 if seg[i] == 0 else (a - arc[i]) / seg[i]
+            p = pos[i] + frac * (pos[i + 1] - pos[i])
+            heading = ang[i]          # official order: view + move use the angle *before* the turn update
+            patches.append(udp.env.extract_local_view(torch.Tensor(p), heading, m)[1].numpy().copy())
+        tracks.append(Track(length, np.array(patches), res))
+    return tracks
+
+
+def run_track(v: np.ndarray, length: float, theta: float = 1.0, res: float = 1.0) -> float:
     """Replay one scenario. v[i, p] = velocity of form i at pixel p. Returns the official score.
 
     Time O(MAX_TIME) per scenario, space O(1) beyond v.
@@ -70,7 +122,7 @@ def run_track(v: np.ndarray, length: float, theta: float = 1.0) -> float:
     pos, mode, cooldown, e_prev = 0.0, 0, 0, 0.0
     t_min = length / MAX_V
     for step in range(MAX_TIME):
-        p = min(int(round(pos)), last)
+        p = min(int(round(pos / res)), last)
         vel = v[mode, p]
         if cooldown == 0 and e_prev < theta:
             new = best_form[p]
@@ -124,7 +176,8 @@ def optimal_schedule_steps(v: np.ndarray, length: float) -> int:
 
 
 def track_scores(forms: np.ndarray, tracks: list[Track], theta: float = 1.0) -> list[float]:
-    return [run_track(velocity_matrix(forms, tr.patches), tr.length, theta) for tr in tracks]
+    return [run_track(velocity_matrix(forms, tr.patches), tr.length, theta, getattr(tr, 'res', 1.0))
+            for tr in tracks]
 
 
 def cost(forms: np.ndarray, tracks: list[Track], theta: float = 1.0) -> float:

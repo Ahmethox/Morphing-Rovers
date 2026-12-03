@@ -142,6 +142,41 @@ $[\theta, \text{gain}, s_0..s_3]$ ($s_i$ scales mask $i$) with the exact officia
 Time $O(E \cdot S \cdot T \cdot c)$ with small $E$ (tens), space $O(n)$.
 
 ### 4. Experiments and results
+All numbers are the official fitness (mean over the 30 scenarios, lower is better, 1.0 = ideal), measured on
+a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+#### 4.1 Progress of the solution
+| step | what changed | official fitness |
+|---|---|---|
+| official example chromosome | — | 7.985 |
+| random search (60 s) | uniform samples in the bounds | 9.356 |
+| hand-designed controller | steer straight to the sample, all-ones masks | 2.686 |
+| velocity k-means masks | 4 forms = clusters of terrain patches | 2.228 |
+| + (1+1)-ES on the surrogate | travel-time surrogate optimised directly | 2.207 |
+| + morph threshold, GA on the fast simulator | morph only when slow (θ ≈ 0.35) | 2.167 |
+| + official fine tuning (6 parameters) | multi-fidelity (1+1)-ES, 299 evaluations | **2.140** |
+
+#### 4.2 Algorithm comparison on the fast simulator (masks + θ, 3 000 evaluations, same start)
+| method | fast cost | official fitness |
+|---|---|---|
+| random search | 2.138 (no improvement) | 2.177 |
+| (1+1)-ES | **2.108** | 2.177 |
+| genetic algorithm | 2.133 | **2.167** |
+
+#### 4.3 Bounds: how far could we still go?
+| model (all 30 scenarios) | value |
+|---|---|
+| straight path, best form always available (no cooldown) | 1.50 |
+| Dijkstra path, no cooldown | 1.28 |
+| official rover following the Dijkstra path (oracle) | 1.887 |
+| straight path, optimal morph timing (DP) | 1.853 |
+| straight path, our threshold policy | 2.153 |
+
+The two big remaining sources of loss are the morph cooldown and steering through slow terrain; both need
+decisions based on the terrain *ahead*. Our attempts to learn them (imitation learning, Decision 8;
+random-feature morph policy, Decision 9) have not beaten the hand-designed controller yet.
+
+#### 4.4 Automatic results table (`python tasks.py run`)
 <!-- vsi:results:start -->
 <!-- vsi:results:end -->
 

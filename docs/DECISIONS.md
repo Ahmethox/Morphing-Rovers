@@ -141,3 +141,25 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   (~2.5 GB after 8 rounds as float32 — the main practical limit).
 - **Next ideas:** a *local* oracle whose decision depends only on what the network sees; or let a
   black-box ES tune a few steering features with the official objective.
+
+## Decision 9 — A terrain-aware morph policy with random features, and what it taught us about the objective
+- **What:** `src/morphpolicy.py`. The convolutions and the free hidden neurons get *random fixed* weights,
+  wired so that the free h3 neurons depend only on the terrain view; their values φ(view) ∈ R^38 are computed
+  once per pixel of every track. The morph output becomes `w·φ − c·efficiency + b` (the threshold policy is
+  the case w = 0). The 40 numbers are optimised with the (1+1)-ES on the fast simulator (~2 000 evaluations
+  in 50 s), then validated officially.
+- **Result:** fast cost 2.153 → 2.127–2.136 (3 feature variants), but official fitness 2.174–2.178, worse
+  than the 2.140 we started from.
+- **Why it failed — the objective is chaotic.** A step-by-step comparison of the official and the fast
+  simulator on the same scenario showed both at the same place (28.4 vs 28.3 px along the path) with very
+  different speeds (0.586 vs 0.669): the official code rounds the position to whole pixels and the speed
+  changes strongly from one pixel to the next. Any small difference shifts all later positions, so the two
+  runs drift apart. We improved the surrogate: tracks along the path the official rover really drives
+  (`fastsim.build_tracks_from_rollouts`, 0.25 px resolution) instead of the straight segment:
+  per-scenario correlation 0.909 → 0.968–0.975, mean fast 2.139 vs official 2.140. But per scenario the
+  error stays ≈ 0.06, the same size as the improvements we look for.
+- **Consequence for the method:** the surrogate is good for coarse decisions (mask shapes, Decision 4) but
+  fine improvements have to be measured with the official simulator. The final stage therefore runs the
+  (1+1)-ES directly on the official objective (Decision 10).
+- **Complexity:** feature tracks O(L/res) view extractions + one network pass per view (~45 s); one fast
+  evaluation O(L · 38 + S · T).

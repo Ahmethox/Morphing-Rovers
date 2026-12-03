@@ -61,3 +61,9 @@ def test_dp_is_never_worse_than_the_threshold_policy():
     for theta in [0.3, 0.6, 1.0]:
         policy_steps = fastsim.run_track(v, 399.0, theta) * (399.0 / 11)
         assert dp <= round(policy_steps) + 2      # +2: the policy uses unrounded positions
+
+
+def test_track_resolution_does_not_change_a_uniform_track():
+    v1 = np.full((4, 400), 0.6)
+    v4 = np.full((4, 1597), 0.6)                 # same 399 px track sampled every 0.25 px
+    assert fastsim.run_track(v1, 399.0, 0.5, res=1.0) == fastsim.run_track(v4, 399.0, 0.5, res=0.25)
