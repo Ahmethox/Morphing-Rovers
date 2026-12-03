@@ -50,8 +50,10 @@ if __name__ == "__main__":
     for n in [1000, 2000, 4000, 8000, 16000, 32000]:
         P = rng.normal(1, 3, (n, 11, 11))
         rows.append(("velocity_matrix", n, timed(lambda: masks.velocity_matrix(forms, P))))
-    for L in [250, 500, 1000, 2000, 4000]:
-        v = rng.uniform(0.12, 0.25, (4, L + 1))           # slow terrain: the rover needs ~L/2 steps (< 500)
+    for L in [125, 250, 500, 1000, 2000, 4000]:
+        # speed ~0.18 * 11 = 2 px per step: up to L ~ 1000 the rover arrives, beyond that the 500-step cap
+        # makes the time constant (O(min(L, T))): only the uncapped sizes are used for the slope
+        v = rng.uniform(0.12, 0.25, (4, L + 1))
         rows.append(("fastsim_run_track", L, timed(lambda: fastsim.run_track(v, float(L), 0.5))))
         rows.append(("dp_morph_schedule", L, timed(lambda: fastsim.optimal_schedule_steps(v, float(L)), 1)))
     for side in [20, 40, 80, 160]:
@@ -60,6 +62,7 @@ if __name__ == "__main__":
     x = controller.steering_chromosome()
     if __name__ == "__main__":
         with Evaluator(workers=1) as ev:
+            ev(x, ALL_SCENARIOS[:1])                         # warm-up: loads the maps once (not timed)
             for s in [1, 2, 4, 8]:
                 rows.append(("official_eval_1_worker", s, timed(lambda: ev(x, ALL_SCENARIOS[:s]), 1)))
 
@@ -73,6 +76,10 @@ if __name__ == "__main__":
     for b in blocks:
         sz = np.array([r[1] for r in rows if r[0] == b], float)
         tt = np.array([r[2] for r in rows if r[0] == b], float)
+        if b == "fastsim_run_track":
+            keep = sz <= 1000
+            ax.loglog(sz[~keep], tt[~keep], "x", color="gray")
+            sz, tt = sz[keep], tt[keep]
         slope = np.polyfit(np.log(sz), np.log(tt), 1)[0]
         print(f"{b:26s} {slope:12.2f}")
         ax.loglog(sz, tt, "o-", label=f"{b} (slope {slope:.2f})")

@@ -154,7 +154,11 @@ a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](
 | velocity k-means masks | 4 forms = clusters of terrain patches | 2.228 |
 | + (1+1)-ES on the surrogate | travel-time surrogate optimised directly | 2.207 |
 | + morph threshold, GA on the fast simulator | morph only when slow (θ ≈ 0.35) | 2.167 |
-| + official fine tuning (6 parameters) | multi-fidelity (1+1)-ES, 299 evaluations | **2.140** |
+| + official fine tuning (6 parameters) | multi-fidelity (1+1)-ES, 299 evaluations | 2.140 |
+| + long official ES (44 parameters) | incl. random-feature morph read-out, ~290 evaluations | **2.139** |
+
+Training on a subset of 6 scenarios over-fits (subset 2.248 → 2.213, the other 24 get worse 2.147 → 2.162;
+Decision 11), so the final tuning always uses all 30 scenarios.
 
 #### 4.2 Algorithm comparison on the fast simulator (masks + θ, 3 000 evaluations, same start)
 | method | fast cost | official fitness |
@@ -176,7 +180,19 @@ The two big remaining sources of loss are the morph cooldown and steering throug
 decisions based on the terrain *ahead*. Our attempts to learn them (imitation learning, Decision 8;
 random-feature morph policy, Decision 9) have not beaten the hand-designed controller yet.
 
-#### 4.4 Automatic results table (`python tasks.py run`)
+#### 4.4 Theory vs measured running time
+`scripts/scaling.py` times our building blocks for growing inputs and fits the slope of log(time) vs
+log(size) (slope 1 = linear). Figure: [docs/figures/scaling.png](docs/figures/scaling.png).
+
+| block | claimed complexity | measured slope | comment |
+|---|---|---|---|
+| `masks.velocity_matrix` (N patches) | O(k·N·121) | 1.23 | linear; small N are dominated by numpy overhead / cache |
+| `fastsim.run_track` (L pixels) | O(min(L/v̄, T)) | 0.96 | linear until the 500-step cap, constant after it (grey crosses) |
+| `fastsim.optimal_schedule_steps` (L pixels) | O(L·k·9) | 0.92 | linear, as the DP table has L·k·9 cells |
+| `pathplan.dijkstra` (V nodes, 8V edges) | O((V+E) log V) | 1.02 | the log factor is too small to see in this range |
+| official evaluation (S scenarios, 1 process) | O(S·T·c) | 1.00 | ~1.2 s per scenario; 8 processes: 30 scenarios in ~9 s |
+
+#### 4.5 Automatic results table (`python tasks.py run`)
 <!-- vsi:results:start -->
 <!-- vsi:results:end -->
 

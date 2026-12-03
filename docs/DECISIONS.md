@@ -163,3 +163,32 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   (1+1)-ES directly on the official objective (Decision 10).
 - **Complexity:** feature tracks O(L/res) view extractions + one network pass per view (~45 s); one fast
   evaluation O(L · 38 + S · T).
+
+## Decision 10 — Long (1+1)-ES directly on the official objective
+- **What:** `scripts/official_es.py`. 44 genes in normalised units: theta, steering gain, 4 mask scales and the
+  38 weights of the random-feature morph read-out (Decision 9). q = 0 reproduces the starting chromosome
+  exactly (checked by an assertion, after a first run in which a wrong gene count — 46 instead of 44 —
+  shifted the threshold genes and made every candidate worse). Every evaluation uses all 30 scenarios.
+- **Result:** ~290 evaluations in 45 min: 2.1403 → **2.1393**. The improvements are tiny (4th–5th decimal):
+  around this point the landscape is a plateau with chaotic noise, and the read-out weights do not find a
+  direction that consistently helps.
+- **Complexity:** O(E · S · T · c) time, ~9 s per evaluation on 8 cores; O(n) memory.
+- **Lesson:** local search around the hand-designed structure has converged. Further progress needs a new
+  structure (e.g. look-ahead in the morph decision or steering), not more evaluations.
+
+## Decision 11 — Train on a subset, validate on all 30: why the final tuning uses every scenario
+- **What:** `scripts/subset_validation.py` runs the same 6-parameter official tuning as Decision 5, but on a
+  training subset of 6 scenarios (scenario 1 of every map), then validates on all 30.
+- **Result (407 evaluations, 10 min):**
+
+  | | training subset (6) | other 24 | all 30 |
+  |---|---|---|---|
+  | start (GA on the fast simulator) | 2.248 | 2.147 | 2.167 |
+  | tuned on the subset | **2.213** | 2.162 | 2.172 |
+
+  The subset improves, the unseen scenarios get worse: over-fitting. Because the simulation is chaotic,
+  small parameter changes act almost like random re-draws per scenario, and with only 6 scenarios the search
+  picks changes that happen to help those 6.
+- **Consequence:** subsets are fine for coarse searches (random search baseline, early experiments), but the
+  final fine tuning (Decisions 5 and 10) evaluates all 30 scenarios — which is also exactly the official
+  objective, so there is no hidden test set to over-fit to.
