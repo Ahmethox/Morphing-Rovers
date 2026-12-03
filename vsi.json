@@ -1,0 +1,49 @@
+{
+  "slug": "morphing-rovers",
+  "title": "Morphing Rovers",
+  "kind": "esa",
+  "source": "https://optimise.esa.int/challenge/spoc-2-morphing-rovers/About",
+  "summary": "Design 4 rover terrain masks + a neural-network controller (19 133 parameters) so rovers reach 30 samples on 6 Mars maps as fast as possible.",
+  "challenge_id": "spoc-2-morphing-rovers",
+  "problem_ids": [
+    "morphing-rovers"
+  ],
+  "data": [
+    "https://api.optimize.esa.int/data/spoc2/morphing/coordinates.txt",
+    "https://api.optimize.esa.int/data/spoc2/morphing/example_rover.npy",
+    {
+      "url": "https://api.optimize.esa.int/data/spoc2/morphing/Maps/Map1.jpg",
+      "file": "spoc2/morphing/Maps/Map1.JPG"
+    },
+    {
+      "url": "https://api.optimize.esa.int/data/spoc2/morphing/Maps/Map2.JPG",
+      "file": "spoc2/morphing/Maps/Map2.JPG"
+    },
+    {
+      "url": "https://api.optimize.esa.int/data/spoc2/morphing/Maps/Map3.JPG",
+      "file": "spoc2/morphing/Maps/Map3.JPG"
+    },
+    {
+      "url": "https://api.optimize.esa.int/data/spoc2/morphing/Maps/Map4.JPG",
+      "file": "spoc2/morphing/Maps/Map4.JPG"
+    },
+    {
+      "url": "https://api.optimize.esa.int/data/spoc2/morphing/Maps/Map5.JPG",
+      "file": "spoc2/morphing/Maps/Map5.JPG"
+    },
+    {
+      "url": "https://api.optimize.esa.int/data/spoc2/morphing/Maps/Map6.jpg",
+      "file": "spoc2/morphing/Maps/Map6.JPG"
+    }
+  ],
+  "udp": {
+    "morphing-rovers": "https://api.optimize.esa.int/media/problems/spoc-2-morphing-rovers-morphing-rovers-1681397490623.py"
+  },
+  "requires": [
+    "numpy",
+    "imageio",
+    "torch",
+    "torchvision",
+    "matplotlib"
+  ]
+}

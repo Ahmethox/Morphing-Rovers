@@ -1,0 +1,6 @@
+numpy
+imageio
+torch
+torchvision
+matplotlib>=3.8
+pytest>=8.0
