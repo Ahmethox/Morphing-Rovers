@@ -109,3 +109,9 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 9. **Si e gjetët këtë?**
    Duke krahasuar distancën përfundimtare (2.2 px, pra brenda rrezes 6 px) me rezultatin zyrtar ("nuk arriti"),
    dhe pastaj duke lexuar rendin e kontrolleve në `run_single_scenario` dhe kufijtë e hartës.
+10. **Pse nuk e optimizuat gjithçka me simulatorin e shpejtë, kur ai është 75× më i shpejtë?**
+    E provuam (Vendimi 12). Pistat nga rruga reale (terren çdo 0.25 px) e japin rezultatin zyrtar pothuajse
+    saktë në zgjidhjen tonë (2.1390 kundrejt 2.1403). Por kur ES-i i ndryshon format, rezultati i shpejtë bie
+    në 2.111 ndërsa ai zyrtar rritet në 2.184. Arsyeja: pistat janë regjistruar për *një* trajektore. Kur
+    ndryshojnë shpejtësitë, roveri shkel piksele të tjera dhe surrogati nuk e njeh më terrenin. Optimizuesi
+    shkon pikërisht atje ku surrogati gabon. Prandaj çdo ndryshim përfundimtar u verifikua me simulatorin zyrtar.
