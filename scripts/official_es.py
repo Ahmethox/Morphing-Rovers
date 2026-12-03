@@ -19,6 +19,7 @@ if __name__ == "__main__":
     forms0 = layout.masks(x0).copy()
     theta0 = float(layout.get_block(x0, "b_out")[0] / controller.SWITCH_GAIN)
     gain0 = float(layout.get_block(x0, "w_out")[1, 0])
+    w0 = layout.get_block(x0, "w_out")[0, 2:].copy()      # read-out weights of the start (0 for a plain start)
     base = morphpolicy.random_feature_chromosome(x0, seed=1, conv_scale=8.0, smooth=True)
 
     N = 2 + 4 + 38                      # theta, gain, 4 mask scales, 38 read-out weights
@@ -32,7 +33,7 @@ if __name__ == "__main__":
         y = base.copy()
         layout.set_masks(y, forms)
         layout.get_block(y, "w_out")[1, 0] = gain
-        params = np.concatenate([0.5 * q[6:], [controller.SWITCH_GAIN, controller.SWITCH_GAIN * theta]])
+        params = np.concatenate([w0 + 0.5 * q[6:], [controller.SWITCH_GAIN, controller.SWITCH_GAIN * theta]])
         return morphpolicy.apply(y, params)
 
     assert abs(Evaluator(workers=1)(build(np.zeros(N)), [(0, 0)]) - Evaluator(workers=1)(x0, [(0, 0)])) < 1e-9
