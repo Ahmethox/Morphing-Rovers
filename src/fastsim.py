@@ -1,0 +1,96 @@
+"""A fast 1-D surrogate of the official simulator for a rover that drives straight to its target.
+
+Why
+---
+The official simulator costs ~0.3 s per scenario (a CNN pass + an image rotation per time step).
+When the controller steers straight to the target, the rover's path is (almost) the segment from the
+landing site to the sample, so the terrain it will stand on is known in advance. We pre-compute that
+terrain once ("tracks") and then replay the official morphing / cooldown / velocity rules along the
+segment with plain numpy. One evaluation of all 30 scenarios then takes milliseconds.
+
+The rules replayed (same order as Rover.update_rover_state):
+    1. the network sees the efficiency of the previous step, e_prev, and asks to morph if  e_prev < theta
+    2. v = V(current form, terrain)                         (velocity of the form *before* morphing)
+    3. if cooldown == 0 and morph asked: switch to the best form; if it is a new form, cooldown = 9
+    4. if cooldown > 0: cooldown -= 1
+    5. advance by 11 * v pixels; stop when within 6 pixels of the sample (score uses the step index)
+
+theta = 1 gives the "always morph to the best form" policy; smaller theta means "only morph when the
+current form is slow", which avoids wasting the cooldown on short terrain changes.
+
+Approximation: the initial turn from heading east to the target is ignored and positions are rounded to
+whole pixels along the segment. tests/test_fastsim.py checks the gap to the official simulator.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+from evaluate import ALL_SCENARIOS, scenario_positions
+from masks import velocity_matrix
+
+MAX_V = 11.0            # official MAX_VELOCITY
+COOLDOWN = 8            # official MODE_COOLDOWN
+RADIUS = 6.0            # official SAMPLE_RADIUS
+MAX_TIME = 500
+
+
+class Track:
+    """Terrain patches every 1 pixel along the straight segment of one scenario."""
+
+    def __init__(self, length: float, patches: np.ndarray):
+        self.length = length                 # d0
+        self.patches = patches               # (ceil(length)+1, 11, 11)
+
+
+def build_tracks(udp, scenarios=ALL_SCENARIOS) -> list[Track]:
+    """Pre-compute the tracks once. Time O(total length) official view extractions (~10 s for all 30)."""
+    tracks = []
+    for m, s in scenarios:
+        start, goal = scenario_positions(m, s)
+        delta = goal - start
+        length = float(np.linalg.norm(delta))
+        heading = float(np.arctan2(delta[1], delta[0]))
+        patches = []
+        for t in range(int(np.ceil(length)) + 1):
+            pos = torch.Tensor(start + delta * min(t / length, 1.0))
+            patches.append(udp.env.extract_local_view(pos, heading, m)[1].numpy().copy())
+        tracks.append(Track(length, np.array(patches)))
+    return tracks
+
+
+def run_track(v: np.ndarray, length: float, theta: float = 1.0) -> float:
+    """Replay one scenario. v[i, p] = velocity of form i at pixel p. Returns the official score.
+
+    Time O(MAX_TIME) per scenario, space O(1) beyond v.
+    """
+    best_form = v.argmax(axis=0)
+    last = v.shape[1] - 1
+    pos, mode, cooldown, e_prev = 0.0, 0, 0, 0.0
+    t_min = length / MAX_V
+    for step in range(MAX_TIME):
+        p = min(int(round(pos)), last)
+        vel = v[mode, p]
+        if cooldown == 0 and e_prev < theta:
+            new = best_form[p]
+            if new != mode:
+                cooldown = COOLDOWN + 1
+            mode = new
+        if cooldown > 0:
+            cooldown -= 1
+        e_prev = vel
+        pos += MAX_V * vel
+        if length - pos <= RADIUS:
+            return step / t_min
+    remaining = max(length - pos, 0.0)
+    return (1 + remaining / length) * MAX_TIME / t_min
+
+
+def track_scores(forms: np.ndarray, tracks: list[Track], theta: float = 1.0) -> list[float]:
+    return [run_track(velocity_matrix(forms, tr.patches), tr.length, theta) for tr in tracks]
+
+
+def cost(forms: np.ndarray, tracks: list[Track], theta: float = 1.0) -> float:
+    """Mean surrogate score over the tracks (lower is better, like the official fitness)."""
+    return float(np.mean(track_scores(forms, tracks, theta)))

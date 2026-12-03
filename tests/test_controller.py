@@ -38,3 +38,14 @@ def test_chromosome_is_inside_the_official_bounds():
     x = controller.steering_chromosome()
     assert len(x) == 19133
     assert np.all(lower <= x) and np.all(x <= upper)
+
+
+@pytest.mark.parametrize("efficiency,should_morph", [(0.1, True), (0.39, True), (0.41, False), (0.9, False)])
+def test_threshold_policy_morphs_only_when_slow(official, efficiency, should_morph):
+    rover = official.Rover(controller.steering_chromosome(theta=0.4))
+    rover.reset(torch.Tensor([300.0, 300.0]))
+    state = _state(0.3)
+    state[0] = efficiency
+    mode_cmd, turn_cmd, _ = rover.Control(torch.rand(89, 89), state, rover.latent_state)
+    assert (float(mode_cmd[0]) > 0) == should_morph
+    assert float(turn_cmd[0]) * official.MAX_DA == pytest.approx(min(0.3 * np.pi, np.pi / 4), abs=1e-5)

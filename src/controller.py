@@ -15,8 +15,13 @@ With Hard-Tanh activations (identity on [-1, 1]) and one "wire" neuron in every 
 so omega = clamp(gain/pi * angle, -1, 1) * pi/4. With gain = 4 the rover turns exactly by the
 angle error (at most 45 degrees per step): a proportional controller with no overshoot.
 
-The mode command out[0] is just a constant bias: if it is > 0 the rover asks, whenever the cooldown
-allows it, to switch to the form that is fastest on the terrain under it ("greedy morphing").
+The mode command out[0] decides when to morph (the rover then takes the form that is fastest on the
+terrain under it). Two policies:
+  * theta = None: out[0] = mode_bias > 0, i.e. morph whenever the cooldown allows it ("greedy");
+  * theta in (0, 1]: a second wire carries s[0] = efficiency of the previous step and
+        out[0] = SWITCH_GAIN * (theta - efficiency),
+    so the rover only morphs when its current form is slower than theta. This avoids spending the
+    8-step cooldown on short terrain changes (see fastsim.py, which models exactly this rule).
 
 All terrain (convolution) weights are 0, so the terrain does not influence the steering here;
 the optimisers in algorithms.py are free to change that.
@@ -28,11 +33,15 @@ import numpy as np
 
 import layout
 
+STATE_EFFICIENCY = 0      # index of the previous velocity factor in the state vector s
 STATE_ANGLE = 2           # index of angle_to_target/pi in the state vector s
-WIRE = 0                  # which hidden neuron carries the signal in every layer
+WIRE = 0                  # hidden neuron that carries the angle in every layer
+WIRE_EFF = 1              # hidden neuron that carries the efficiency in every layer
+SWITCH_GAIN = 10.0
 
 
-def steering_chromosome(forms=None, gain: float = 4.0, mode_bias: float = 1.0) -> np.ndarray:
+def steering_chromosome(forms=None, gain: float = 4.0, mode_bias: float = 1.0,
+                        theta: float | None = None) -> np.ndarray:
     """A full chromosome: given masks (or all-ones masks) + the straight-to-target controller.
 
     Time O(n) with n = 19 133 (one pass to build the vector), space O(n).
@@ -50,5 +59,12 @@ def steering_chromosome(forms=None, gain: float = 4.0, mode_bias: float = 1.0) -
     layout.get_block(x, "w_h1_h2")[WIRE, WIRE] = 1.0          # h2[0] = h1[0]
     layout.get_block(x, "w_h2_h3")[WIRE, WIRE] = 1.0          # h3[0] = h2[0]
     layout.get_block(x, "w_out")[1, WIRE] = gain              # out[1] = gain * angle/pi
-    layout.get_block(x, "b_out")[0] = mode_bias               # out[0] > 0  -> always allowed to morph
+    if theta is None:
+        layout.get_block(x, "b_out")[0] = mode_bias           # out[0] > 0  -> always allowed to morph
+    else:
+        layout.get_block(x, "w_h1")[WIRE_EFF, STATE_EFFICIENCY] = 1.0      # h1[1] = efficiency
+        layout.get_block(x, "w_h1_h2")[WIRE_EFF, WIRE_EFF] = 1.0
+        layout.get_block(x, "w_h2_h3")[WIRE_EFF, WIRE_EFF] = 1.0
+        layout.get_block(x, "w_out")[0, WIRE_EFF] = -SWITCH_GAIN
+        layout.get_block(x, "b_out")[0] = SWITCH_GAIN * theta              # out[0] = 10 (theta - eff)
     return x
