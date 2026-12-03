@@ -173,6 +173,8 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   around this point the landscape is a plateau with chaotic noise, and the read-out weights do not find a
   direction that consistently helps.
 - **Complexity:** O(E · S · T · c) time, ~9 s per evaluation on 8 cores; O(n) memory.
+- **Restart check:** a second run from the submitted solution with a new seed (11) and half the step size
+  (sigma 0.5), 162 official evaluations in 20 minutes, found no improvement (best stays 2.1393).
 - **Lesson:** local search around the hand-designed structure has converged. Further progress needs a new
   structure (e.g. look-ahead in the morph decision or steering), not more evaluations.
 
