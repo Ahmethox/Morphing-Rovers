@@ -74,3 +74,35 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   of travel) instead of single patches, each window assigned to the form with the lowest mean 1/V. Starting
   from the existing forms it never moved; from k-means++ seeds it reached fast costs 2.16–2.18, worse than the
   2.15 of the refined forms. Removed to keep the code small.
+
+## Decision 5 — Multi-fidelity: coarse search on the surrogate, fine tuning on the official simulator
+- **What:** `algorithms.tune_official` takes the GA result from the fast simulator and tunes only 6 numbers
+  with the *exact* objective: the morph threshold theta, the steering gain and one scale factor per mask
+  (the velocity function compares the norm of a form with the norm of the terrain, so the scale of a mask
+  matters independently of its shape). Search: (1+1)-ES, sigma 0.05, all 30 scenarios.
+- **Why:** Decision 4 showed that the last part of a long surrogate search over-fits the surrogate. Few
+  parameters + the exact objective cannot over-fit, and in 6 dimensions a few hundred evaluations suffice.
+- **Result:** 299 official evaluations in 25 min: **2.167 → 2.140** (checked with `udp.fitness`).
+  Most of the gain came in the first 100 evaluations (2.153), then it flattens.
+- **Complexity:** O(E · S · T · c) time with E ≈ 300, space O(n).
+- **Alternatives rejected:** tuning all 485 surrogate genes on the official simulator (each step 9 s;
+  a (1+1)-ES in 485 dimensions needs thousands of steps).
+
+## Decision 6 — Is the straight line good enough? A Dijkstra lower bound and an oracle test
+- **What:** `src/pathplan.py` builds a grid (every 8 px) in a 100 px corridor around the straight path.
+  Moving to one of the 8 neighbours with heading h costs `length / (11 · max_i V(F_i, terrain rotated to h))`
+  (best form always available = no cooldown). Our own Dijkstra (binary heap) gives the fastest grid path.
+  Then an *oracle* rover — official forms, morphing and cooldown, turn ≤ 45° per step — follows that path
+  (look-ahead 30 px) in the official simulator.
+- **Why:** to know whether better steering is worth the effort before building it.
+- **Result (scenario 1 of every map):** in the free-morphing model the Dijkstra path is 10–24 % faster than
+  the straight one. With the real rules the oracle improves the mean from **2.207 to 2.005**; on map 4 from
+  2.160 to 1.505. On maps 1 and 3 it is slightly worse (the plan ignores the cooldown). On all 30 scenarios (plans computed
+  in parallel in 4 min, Dijkstra 14.9 % faster than straight in the free-morphing model) the oracle scores
+  **1.887** against **2.140** for our best straight controller. Conclusion: steering
+  around slow terrain is the next big lever.
+- **Complexity:** V grid nodes need 8 view extractions each (O(V) official calls, the dominant cost,
+  ~20–40 s per scenario); Dijkstra O((V + 8V) log V) time, O(V) space. Tested against brute force over all
+  simple paths on 20 random graphs.
+- **Alternatives:** A* with the straight-line distance / max speed as heuristic would visit fewer nodes, but
+  the view extractions (not the search) dominate the cost, so plain Dijkstra is simpler and fast enough.
