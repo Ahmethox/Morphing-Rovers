@@ -1,0 +1,103 @@
+# Përgatitja për mbrojtjen e projektit
+
+Ky dokument shpjegon me fjalë të thjeshta çfarë bën projekti, pse u morën vendimet dhe si t'u përgjigjesh
+pyetjeve të profesorit. Detajet teknike janë te [DECISIONS.md](DECISIONS.md) dhe te [README.md](../README.md).
+
+---
+
+## 1. Problemi me dy fjali
+Kemi 30 rovera në 6 harta të Marsit. Duhet të dizajnojmë **një** rover (4 forma + një rrjet neural që e drejton)
+që secila kopje e tij të arrijë mostrën e vet sa më shpejt. Rezultati matet me
+`f = (T / T_min) · (1 + d/d0)`, mesatarisht mbi 30 skenarë: 1.0 do të ishte perfekt.
+
+**Pse është e vështirë?** Vektori ka 19 133 numra, simulimi është kuti e zezë (pa gradient), një vlerësim
+zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padobishëm (random search jep 9.36).
+
+---
+
+## 2. Rruga jonë, hap pas hapi
+
+| hapi | ideja me fjalë të thjeshta | rezultati |
+|---|---|---|
+| 1. Kontrollues me dorë | Shkruajmë vetë peshat e rrjetit: një "tel" neuronesh e kthen roverin drejt mostrës (kontrollues proporcional). | 7.985 → **2.686** |
+| 2. Velocity k-means | Format duhet t'i ngjajnë terrenit. Mbledhim copa terreni 11×11 përgjatë rrugëve dhe i grupojmë në 4 grupe (k-means, por "distanca" është funksioni zyrtar i shpejtësisë). | **2.228** |
+| 3. (1+1)-ES mbi surrogatin | Përmirësojmë format direkt për "kohën e udhëtimit" pa simuluar. | **2.207** |
+| 4. Simulator i shpejtë + prag θ | Kuptuam që roveri humbet kohë pas çdo ndërrimi forme (cooldown 8 hapa). Ndërtuam një simulator 1-D 75× më të shpejtë dhe rregullin "ndërro formë vetëm kur je i ngadaltë". | **2.167** |
+| 5. Akordim zyrtar (multi-fidelity) | 6 parametra (θ, fitimi i drejtimit, shkalla e çdo maske) me simulatorin zyrtar. | **2.140** |
+| 6. Kufijtë (Dijkstra, DP) | Sa mund të fitojmë akoma? Dijkstra: me drejtim më të zgjuar 1.887; DP: me kohë optimale ndërrimi 1.853. | analizë |
+| 7. Imitim (DAgger) / politikë me veçori të rastësishme | Provuam t'i mësojmë rrjetit drejtimin dhe ndërrimin nga terreni. Nuk e kaluan 2.140 — rezultat negativ i dokumentuar. | 2.19 / 2.17 |
+| 8. ES direkt në objektivin zyrtar | 44 parametra, kërkim i gjatë me simulatorin zyrtar. | shih README |
+
+---
+
+## 3. Algoritmet — çfarë duhet të dish për secilin
+
+### Random search (baseline)
+- **Ideja:** provo vektorë të rastësishëm, mbaj më të mirin.
+- **Kompleksiteti:** O(E · S · T · c) kohë, O(n) memorie (E vlerësime, S skenarë, T ≤ 500 hapa, c = kosto e një kalimi të rrjetit).
+- **Pse dështon:** në 19 133 dimensione zona e mirë është shumë e vogël.
+
+### Kontrolluesi me dorë
+- Hard-Tanh është funksioni identitet në [-1, 1], ndaj një neuron me peshë 1 thjesht e "kalon" sinjalin.
+- `angle/π → h1[0] → h2[0] → h3[0] → out[1] = 4·angle/π` ⇒ roveri kthehet saktësisht me gabimin e këndit (max 45°).
+- **Kompleksiteti:** O(n) për ta ndërtuar, pa kërkim.
+
+### Velocity k-means
+- **Hapi i caktimit:** çdo copë terreni i jepet formës që ka shpejtësinë më të madhe mbi të.
+- **Hapi i përditësimit:** forma bëhet mesatarja e copave të veta.
+- **Ndryshimi ynë:** mesatarja nuk e ul gjithmonë koston (funksioni i shpejtësisë nuk është distancë katrore)
+  — një test e zbuloi këtë — prandaj ruajmë format më të mira të parë.
+- **Kompleksiteti:** O(R · I · k · N · 121) kohë, O(k · N) memorie.
+
+### (1+1)-ES me rregullin 1/5
+- Një prind, një fëmijë = prind + zhurmë gaussiane. Nëse fëmija s'është më keq, zëvendëson prindin.
+- σ rritet pas suksesit, zvogëlohet pas dështimit, që rreth 1 në 5 mutacione të jetë sukses (Rechenberg).
+- **Kompleksiteti:** O(E · (n + kosto(f))) kohë, O(n) memorie.
+
+### Algoritmi gjenetik
+- Popullatë 16, elitizëm 2, seleksion me turne (3), crossover uniform, mutacion gaussian 10 %.
+- **Kompleksiteti:** O(G · P · (n + kosto(f))) kohë, O(P · n) memorie.
+
+### Simulatori i shpejtë 1-D
+- Terreni përgjatë rrugës llogaritet një herë; pastaj "riluajmë" rregullat zyrtare (shpejtësia, ndërrimi,
+  cooldown) me numpy. ~120 ms në vend të ~9 s.
+- **Kufizimi:** simulimi zyrtar është kaotik (shpejtësia ndryshon shumë nga një piksel te tjetri), kështu që
+  surrogati gabon ~0.06 për skenar. Përmirësimet e vogla duhen verifikuar me simulatorin zyrtar.
+
+### Dijkstra (kufiri i drejtimit)
+- Rrjetë pikash çdo 8 px rreth vijës, 8 drejtime; kosto = gjatësia / (11 · shpejtësia më e mirë në atë drejtim).
+- Heap binar ⇒ O((V + E) log V). Testuar kundrejt brute force.
+
+### Programimi dinamik (kufiri i ndërrimit të formave)
+- Gjendja (piksel, forma, cooldown). Roveri ecën vetëm përpara ⇒ graf aciklik ⇒ mbushim tabelën nga fundi.
+- O(L · k · 9) kohë dhe memorie. Testuar kundrejt brute force mbi të gjitha sekuencat e vendimeve.
+
+### DAgger (imitim)
+- Rrjeti mëson të imitojë orakullin Dijkstra; pas çdo raundi rrjeti drejton vetë dhe orakulli etiketon gjendjet e reja.
+- **Pse nuk funksionoi:** orakulli ndjek një plan global, rrjeti sheh vetëm 89×89 piksele përreth.
+
+---
+
+## 4. Pyetje të mundshme dhe përgjigje
+
+1. **Pse nuk përdorët gradient descent për gjithë rrjetin?**
+   Simulimi ka `argmax`, pragje, rrumbullakim pozicioni dhe rrotullim imazhi: nuk ka gradient të dobishëm
+   për objektivin. E përdorëm vetëm në imitim, ku objektivi (MSE) është i diferencueshëm.
+2. **Pse (1+1)-ES dhe jo CMA-ES?**
+   CMA-ES mban një matricë kovariance n×n: për 485 gjene ~235 000 numra dhe O(n²) për çdo mostër. (1+1)-ES
+   është O(n), i thjeshtë dhe me rregullin 1/5 e përshtat vetë hapin.
+3. **Çfarë është multi-fidelity?**
+   Kërkimi i përafërt në një model të lirë (simulatori i shpejtë), akordimi përfundimtar në modelin e saktë
+   (simulatori zyrtar) me pak parametra.
+4. **Pse rezultati i simulatorit të shpejtë dhe ai zyrtar ndryshojnë?**
+   Kaos: pozicioni rrumbullakohet në piksel dhe shpejtësia ndryshon shumë mes pikselëve fqinjë; një diferencë
+   e vogël në një hap i zhvendos të gjitha hapat pasues.
+5. **Sa larg jeni nga optimumi?**
+   Nuk e dimë optimumin, por kemi kufij: pa cooldown dhe me vijë të drejtë 1.50; me Dijkstra pa cooldown 1.28.
+   Humbjet kryesore janë cooldown-i dhe drejtimi rreth terrenit të ngadaltë.
+6. **Cila pjesë është ideja juaj?**
+   Velocity k-means me ruajtjen e më të mirës, simulatori i shpejtë 1-D me pista nga rruga reale, politika e
+   ndërrimit me prag të "lidhur" në rrjet, kufijtë me Dijkstra dhe DP, dhe skema multi-fidelity.
+7. **Si e dini që kodi është korrekt?**
+   Testet: struktura e kromozomit kundrejt rrjetit zyrtar, funksioni i shpejtësisë kundrejt atij zyrtar,
+   Dijkstra dhe DP kundrejt brute force, optimizuesit mbi funksionin sferë. `python tasks.py test`.

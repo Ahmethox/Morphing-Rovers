@@ -1,4 +1,4 @@
-"""Long (1+1)-ES directly on the official objective (all 30 scenarios), 46 parameters.
+"""Long (1+1)-ES directly on the official objective (all 30 scenarios), 44 parameters.
 
 q = [theta, gain, 4 mask scales, 38 morph read-out weights], all in normalised units so one sigma fits all.
 q = 0 reproduces the starting chromosome exactly. The best chromosome is saved after every improvement.
@@ -21,7 +21,10 @@ if __name__ == "__main__":
     gain0 = float(layout.get_block(x0, "w_out")[1, 0])
     base = morphpolicy.random_feature_chromosome(x0, seed=1, conv_scale=8.0, smooth=True)
 
+    N = 2 + 4 + 38                      # theta, gain, 4 mask scales, 38 read-out weights
+
     def build(q):
+        assert len(q) == N
         theta = theta0 + 0.05 * q[0]
         gain = gain0 + 0.5 * q[1]
         forms = forms0 * (1 + 0.05 * q[2:6])[:, None, None]
@@ -32,6 +35,7 @@ if __name__ == "__main__":
         params = np.concatenate([0.5 * q[6:], [controller.SWITCH_GAIN, controller.SWITCH_GAIN * theta]])
         return morphpolicy.apply(y, params)
 
+    assert abs(Evaluator(workers=1)(build(np.zeros(N)), [(0, 0)]) - Evaluator(workers=1)(x0, [(0, 0)])) < 1e-9
     best = [float("inf")]
     t0 = time.time()
     with Evaluator() as ev:
@@ -43,7 +47,7 @@ if __name__ == "__main__":
                 np.save(out, y)
                 print(f"t={time.time()-t0:6.0f}s  best={val:.4f}", flush=True)
             return val
-        q, fq, hist = optimizers.one_plus_one_es(f, np.zeros(46), np.full(46, -20.0), np.full(46, 20.0), 1.0,
+        q, fq, hist = optimizers.one_plus_one_es(f, np.zeros(N), np.full(N, -20.0), np.full(N, 20.0), 1.0,
                                                  np.random.default_rng(7), seconds=seconds)
     np.save(out.replace(".npy", "_history.npy"), np.array(hist))
     print(f"done: {len(hist)} evaluations, best {fq:.4f}")
