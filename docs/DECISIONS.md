@@ -106,3 +106,38 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   simple paths on 20 random graphs.
 - **Alternatives:** A* with the straight-line distance / max speed as heuristic would visit fewer nodes, but
   the view extractions (not the search) dominate the cost, so plain Dijkstra is simpler and fast enough.
+
+## Decision 7 — How good is our morph timing? An exact dynamic programme
+- **What:** `fastsim.optimal_schedule_steps` computes, for a track and a set of forms, the fewest steps
+  any morph policy could need if it knew the terrain ahead. State (pixel p, form, cooldown c);
+  from every state one step moves the rover by round(11·v); at c = 0 it may keep its form or morph to the
+  best form for the current terrain (cooldown 8). Positions only increase (v ≥ 1/9 ⇒ p' > p), so the states
+  form a DAG and the table is filled from the end of the track backwards.
+- **Why:** per-scenario analysis showed that the gap between "straight line, free morphing" (~1.50) and
+  the real score (~2.14) is larger than the gain of better steering (~0.23). We need to know how much of it
+  better *timing* of morphs could recover.
+- **Result (best tuned forms, all 30 tracks, 2.5 s):** threshold policy 2.153 → **optimal schedule
+  1.853** → no cooldown 1.624. A smarter morph policy could gain up to 14 %; it would need to look at the
+  terrain ahead (visible in the network's 89×89 view, ±44 px ≈ one cooldown of travel).
+- **Complexity:** O(L · k · 9) time and space per track (L pixels, k = 4 forms): ~50 000 states.
+  Verified against brute force over all decision sequences on 10 random tracks.
+
+## Decision 8 — Learning terrain-aware steering by imitating the Dijkstra oracle (DAgger)
+- **What:** `src/imitation.py`. Labels: the turn the oracle would make (towards the point 30 px ahead on the
+  Dijkstra path). The hand-made wires and the morph output are frozen; conv layers (tanh), the free neurons
+  of h1/h2/h3 and the steering output learn a *correction* by mini-batch Adam (written by hand, gradients from
+  torch autograd). DAgger: after every training round the network drives, the oracle labels the states it
+  visits, the data set grows.
+- **Findings:**
+  * Fit on the oracle's own states: MSE 0.0294 (label variance) → 0.0155 after 40 epochs (conv weights must
+    be initialised large: the terrain view is (h − h_centre)/255 ≈ ±0.1; with small weights the training
+    stalls at 0.02).
+  * Official fitness, 8 DAgger rounds: 4.12, 2.46, 2.37, **2.188**, 2.27, 2.26, 2.29, 2.24 — never below
+    the straight controller (2.140), although the oracle itself scores 1.887.
+- **Interpretation:** the oracle follows a *global* plan; from a local 89×89 view the right correction is
+  ambiguous, and every wrong correction costs extra distance. The learned policy therefore adds noise more
+  than it removes slow terrain. Kept as a documented experiment; not used in the final solution (yet).
+- **Complexity:** data collection O(R · S · T · c); one epoch O(|D| · c_train); memory O(|D| · 89²)
+  (~2.5 GB after 8 rounds as float32 — the main practical limit).
+- **Next ideas:** a *local* oracle whose decision depends only on what the network sees; or let a
+  black-box ES tune a few steering features with the official objective.

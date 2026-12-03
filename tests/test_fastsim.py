@@ -1,6 +1,7 @@
 """The fast 1-D simulator must follow the official rules on hand-made tracks."""
 
 import numpy as np
+import pytest
 
 import fastsim
 
@@ -28,3 +29,35 @@ def test_morphing_to_a_faster_form_helps_and_threshold_can_block_it():
     greedy = fastsim.run_track(v, 399.0, theta=1.0)
     never = fastsim.run_track(v, 399.0, theta=0.2)  # 0.3 > theta: the rover never asks to morph
     assert greedy < never
+
+
+def _brute_force_steps(v, length, p=0, mode=0, c=0, depth=0):
+    """Try every morph decision sequence (exponential, only for tiny tracks)."""
+    n = v.shape[1]
+    if length - p <= fastsim.RADIUS:
+        return 0
+    nxt = min(p + max(1, int(round(fastsim.MAX_V * v[mode, p]))), n - 1)
+    if c > 0:
+        return 1 + _brute_force_steps(v, length, nxt, mode, c - 1, depth + 1)
+    best = int(v[:, p].argmax())
+    options = [_brute_force_steps(v, length, nxt, mode, 0, depth + 1)]
+    if best != mode:
+        options.append(_brute_force_steps(v, length, nxt, best, fastsim.COOLDOWN, depth + 1))
+    return 1 + min(options)
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_dp_morph_schedule_equals_brute_force(seed):
+    rng = np.random.default_rng(seed)
+    n = 70
+    v = rng.uniform(0.12, 1.0, (3, n))
+    assert fastsim.optimal_schedule_steps(v, n - 1.0) == _brute_force_steps(v, n - 1.0)
+
+
+def test_dp_is_never_worse_than_the_threshold_policy():
+    rng = np.random.default_rng(3)
+    v = rng.uniform(0.12, 1.0, (4, 400))
+    dp = fastsim.optimal_schedule_steps(v, 399.0)
+    for theta in [0.3, 0.6, 1.0]:
+        policy_steps = fastsim.run_track(v, 399.0, theta) * (399.0 / 11)
+        assert dp <= round(policy_steps) + 2      # +2: the policy uses unrounded positions

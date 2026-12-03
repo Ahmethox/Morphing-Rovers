@@ -87,6 +87,42 @@ def run_track(v: np.ndarray, length: float, theta: float = 1.0) -> float:
     return (1 + remaining / length) * MAX_TIME / t_min
 
 
+def optimal_schedule_steps(v: np.ndarray, length: float) -> int:
+    """Dynamic programming: fewest steps to cross one track with the *best possible* morph timing.
+
+    The rover may ask to morph at any step (not only when slow): an upper bound on what any morph
+    policy - however clever - can achieve with these forms. Positions are rounded to whole pixels.
+
+    State (p, mode, c): pixel p, current form, remaining cooldown c in 0..8.
+        steps(p, mode, c) = 0                               if length - p <= RADIUS
+                          = 1 + min over allowed decisions of steps(p', mode', c')
+        with p' = p + round(11 * v[mode, p]) (> p because v >= 1/9), and decisions
+        c > 0:  keep form,                   c' = c - 1
+        c = 0:  keep form                    c' = 0
+                or morph to best[p] != mode, c' = COOLDOWN
+    p' > p, so the states form a DAG and we fill the table from the end of the track backwards.
+    Time O(L * k * COOLDOWN), space O(L * k * COOLDOWN).
+    """
+    k, n = v.shape
+    best = v.argmax(axis=0)
+    big = 10 ** 9
+    steps = np.full((n + 1, k, COOLDOWN + 1), big, dtype=np.int64)
+    for p in range(n - 1, -1, -1):
+        if length - p <= RADIUS:
+            steps[p] = 0
+            continue
+        for mode in range(k):
+            nxt = min(p + max(1, int(round(MAX_V * v[mode, p]))), n - 1)
+            for c in range(COOLDOWN + 1):
+                if c > 0:
+                    steps[p, mode, c] = 1 + steps[nxt, mode, c - 1]
+                    continue
+                stay = steps[nxt, mode, 0]
+                morph = steps[nxt, best[p], COOLDOWN] if best[p] != mode else big
+                steps[p, mode, 0] = 1 + min(stay, morph)
+    return int(steps[0, 0, 0])
+
+
 def track_scores(forms: np.ndarray, tracks: list[Track], theta: float = 1.0) -> list[float]:
     return [run_track(velocity_matrix(forms, tr.patches), tr.length, theta) for tr in tracks]
 
