@@ -1,0 +1,40 @@
+"""The hand-designed controller must turn the rover exactly towards the target."""
+
+import importlib
+
+import numpy as np
+import pytest
+import torch
+
+import controller
+import esa_problem
+
+
+@pytest.fixture(scope="module")
+def official():
+    esa_problem.load_udp("morphing-rovers")
+    return importlib.import_module("official.morphing-rovers")
+
+
+def _state(angle_over_pi):
+    # [efficiency, cooldown, angle/pi, distance, orientation, one-hot mode (4)]
+    return torch.Tensor([0.5, 0.0, angle_over_pi, 0.7, 0.1, 1, 0, 0, 0])
+
+
+@pytest.mark.parametrize("angle", [-np.pi, -1.0, -0.3, 0.0, 0.2, 0.7, 2.5])
+def test_turn_command_is_the_clipped_angle_error(official, angle):
+    rover = official.Rover(controller.steering_chromosome(gain=4.0))
+    rover.reset(torch.Tensor([300.0, 300.0]))
+    terrain = torch.rand(89, 89)                       # terrain must not matter
+    mode_cmd, turn_cmd, _ = rover.Control(terrain, _state(angle / np.pi), rover.latent_state)
+    omega = float(turn_cmd[0]) * official.MAX_DA
+    assert omega == pytest.approx(np.clip(angle, -np.pi / 4, np.pi / 4), abs=1e-5)
+    assert float(mode_cmd[0]) > 0                      # always asks for the best form
+
+
+def test_chromosome_is_inside_the_official_bounds():
+    udp = esa_problem.load_udp("morphing-rovers")
+    lower, upper = map(np.array, udp.get_bounds())
+    x = controller.steering_chromosome()
+    assert len(x) == 19133
+    assert np.all(lower <= x) and np.all(x <= upper)
