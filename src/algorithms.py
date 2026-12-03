@@ -3,11 +3,13 @@
 Every optimiser has the signature  algo(udp, budget_seconds, meter, rng) -> [chromosome]
 (run.py then scores the chromosome with the official udp.fitness on all 30 scenarios).
 
+    official_example the example chromosome of the challenge                          (reference)
     random_search    uniform random chromosomes inside the official bounds            (baseline)
     hand_designed    steering controller + all-ones masks, no search                  (Decision 1)
     velocity_kmeans  + masks from velocity k-means and (1+1)-ES on the surrogate      (Decision 3)
     es_fastsim       + masks and morph threshold by (1+1)-ES on the fast simulator    (Decision 4)
     ga_fastsim       + masks and morph threshold by a GA on the fast simulator        (Decision 4)
+    multi_fidelity   ga_fastsim, then (1+1)-ES on 6 parameters with the official simulator (Decision 5)
 
 Expensive pre-computations (terrain patches, tracks) are cached in results/ so that repeated runs
 only pay for the search itself.
@@ -86,6 +88,12 @@ def random_search(udp, budget_seconds, meter, rng):
     return [best]
 
 
+def official_example(udp, budget_seconds, meter, rng):
+    """The example chromosome shipped with the challenge (reference point, official fitness 7.985)."""
+    meter.count()
+    return [np.asarray(udp.example(), dtype=float)]
+
+
 def hand_designed(udp, budget_seconds, meter, rng):
     """Decision 1: the straight-to-target controller with all-ones masks. One evaluation, no search."""
     meter.count()
@@ -162,9 +170,11 @@ def tune_official(udp, budget_seconds, meter, rng, start_forms=None, start_theta
 
 
 ALGORITHMS: dict = {
+    "official_example": official_example,
     "random_search": random_search,
     "hand_designed": hand_designed,
     "velocity_kmeans": velocity_kmeans,
     "es_fastsim": es_fastsim,
     "ga_fastsim": ga_fastsim,
+    "multi_fidelity": tune_official,
 }
