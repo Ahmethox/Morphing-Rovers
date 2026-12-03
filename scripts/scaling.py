@@ -7,7 +7,7 @@ in the README:
     fastsim.optimal_schedule_steps(L)        O(L k 9)            -> slope 1
     pathplan.dijkstra(V nodes, 8 V edges)    O((V + E) log V)    -> slope slightly above 1
     official evaluation (S scenarios)        O(S T c)            -> slope 1
-Writes results/scaling.csv and docs/figures/scaling.png.
+Writes results/scaling.csv and docs/img/scaling.png.
 """
 import sys, time, csv
 from pathlib import Path
@@ -87,4 +87,4 @@ if __name__ == "__main__":
     ax.set_ylabel("seconds")
     ax.set_title("Measured running time vs input size (log-log)")
     ax.legend(fontsize=8); ax.grid(True, which="both", alpha=0.3)
-    fig.tight_layout(); fig.savefig("docs/figures/scaling.png", dpi=120)
+    fig.tight_layout(); fig.savefig("docs/img/scaling.png", dpi=120)

@@ -5,6 +5,8 @@ Algorithm Design & Analysis project, based on the ESA SpOC 2 challenge
 Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
 
 <!-- vsi:status:start -->
+**Progress / Progresi:** `███████████████░ 95%  (20/21)`  
+**Next step / Hapi i radhës:** Defense preparation: can explain every algorithm and design decision
 <!-- vsi:status:end -->
 
 ## Quick start
@@ -141,6 +143,49 @@ Coarse search (3.5/3.6) on the fast simulator, then a (1+1)-ES on 6 numbers
 $[\theta, \text{gain}, s_0..s_3]$ ($s_i$ scales mask $i$) with the exact official objective.
 Time $O(E \cdot S \cdot T \cdot c)$ with small $E$ (tens), space $O(n)$.
 
+#### 3.8 Dijkstra lower bound for steering — `pathplan.corridor_bound`, `pathplan.dijkstra`
+```
+nodes ← grid points every 8 px within 100 px of the segment landing → sample
+for every node u and heading h ∈ 8 directions: speed[u, h] ← max_i V(F_i, terrain at u rotated to h)
+cost(u → u + h) ← length(h) / (11 · speed[u, h])            # free morphing
+dist[start] ← 0; heap ← {(0, start)}
+while heap: (d, u) ← pop min; skip if done; mark done; stop at goal
+    for each neighbour w: if d + cost(u, w) < dist[w]: dist[w] ← d + cost(u, w); push (dist[w], w)
+```
+Time O(V) view extractions + O((V + E) log V) for Dijkstra (E = 8V), space O(V).
+
+#### 3.9 Dynamic programme for the morph timing — `fastsim.optimal_schedule_steps`
+```
+steps[p, form, c] for pixel p, form, cooldown c ∈ 0..8;  steps = 0 when length − p ≤ 6
+for p from the end of the track down to 0:          # p' = p + round(11 v) > p, so p' is already known
+    for every form and c:
+        p' ← p + round(11 · v[form, p])
+        if c > 0: steps[p, form, c] ← 1 + steps[p', form, c − 1]
+        else:     steps[p, form, 0] ← 1 + min(steps[p', form, 0],                       # keep the form
+                                              steps[p', best(p), 8] if best(p) ≠ form)   # morph
+return steps[0, form 0, 0]
+```
+Time and space O(L · k · 9).
+
+#### 3.10 DAgger: imitation of the Dijkstra oracle — `imitation.py`
+```
+D ← (view, state, oracle turn) along runs steered by the oracle
+repeat R rounds:
+    train the free weights on D: mini-batch Adam on mean (network turn − oracle turn)²   (wires frozen)
+    run the network in the official simulator; label every visited state with the oracle turn; D ← D ∪ new
+return the round with the best official fitness
+```
+Time O(R · (S · T · c + epochs · |D| · c_train)), space O(|D| · 89²).
+
+#### 3.11 Random-feature morph policy — `morphpolicy.py`
+```
+random fixed conv + hidden weights such that φ(view) = h3[2..39] depends on the terrain only
+precompute φ at every pixel of every track
+morph ⇔ w·φ(view) − c · efficiency_prev + b > 0
+optimise (w, c, b) ∈ R^40 with the (1+1)-ES on the fast simulator (or on the official one, Decision 10)
+```
+Feature tracks O(L) view extractions; one fast evaluation O(L · 38 + S · T); space O(L · 38).
+
 ### 4. Experiments and results
 All numbers are the official fitness (mean over the 30 scenarios, lower is better, 1.0 = ideal), measured on
 a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -180,24 +225,68 @@ The two big remaining sources of loss are the morph cooldown and steering throug
 decisions based on the terrain *ahead*. Our attempts to learn them (imitation learning, Decision 8;
 random-feature morph policy, Decision 9) have not beaten the hand-designed controller yet.
 
+**Best solution — the 4 forms and the routes (scenario 1 of every map; orange = Dijkstra plan, dots coloured
+by the active form):**
+
+![forms](docs/img/forms.png)
+![trajectories](docs/img/trajectories.png)
+
 #### 4.4 Theory vs measured running time
 `scripts/scaling.py` times our building blocks for growing inputs and fits the slope of log(time) vs
-log(size) (slope 1 = linear). Figure: [docs/figures/scaling.png](docs/figures/scaling.png).
+log(size) (slope 1 = linear; ranges over two runs — small inputs take micro- to milliseconds, so timer noise matters). 
+
+![scaling](docs/img/scaling.png)
+
 
 | block | claimed complexity | measured slope | comment |
 |---|---|---|---|
-| `masks.velocity_matrix` (N patches) | O(k·N·121) | 1.23 | linear; small N are dominated by numpy overhead / cache |
-| `fastsim.run_track` (L pixels) | O(min(L/v̄, T)) | 0.96 | linear until the 500-step cap, constant after it (grey crosses) |
-| `fastsim.optimal_schedule_steps` (L pixels) | O(L·k·9) | 0.92 | linear, as the DP table has L·k·9 cells |
-| `pathplan.dijkstra` (V nodes, 8V edges) | O((V+E) log V) | 1.02 | the log factor is too small to see in this range |
-| official evaluation (S scenarios, 1 process) | O(S·T·c) | 1.00 | ~1.2 s per scenario; 8 processes: 30 scenarios in ~9 s |
+| `masks.velocity_matrix` (N patches) | O(k·N·121) | 1.06–1.23 | linear; small N are dominated by numpy overhead / cache |
+| `fastsim.run_track` (L pixels) | O(min(L/v̄, T)) | 0.96–1.28 | linear until the 500-step cap, constant after it (grey crosses) |
+| `fastsim.optimal_schedule_steps` (L pixels) | O(L·k·9) | 0.92–1.02 | linear, as the DP table has L·k·9 cells |
+| `pathplan.dijkstra` (V nodes, 8V edges) | O((V+E) log V) | 1.02–1.05 | the log factor is too small to see in this range |
+| official evaluation (S scenarios, 1 process) | O(S·T·c) | 1.00–1.01 | ~1.2 s per scenario; 8 processes: 30 scenarios in ~9 s |
 
 #### 4.5 Automatic results table (`python tasks.py run`)
 <!-- vsi:results:start -->
+_Generated by VSI on 2026-12-03 from `results/metrics.csv`._
+
+| instance | algorithm | seconds | peak_mb | evaluated | pruned | pruned_pct | fitness |
+|---|---|---|---|---|---|---|---|
+| morphing-rovers | official_example | 0.0029 | 0.16 | 1 | 0 | 0 | 7.985 |
+| morphing-rovers | random_search | 65.79 | 1.175 | 2 | 0 | 0 | 10.04 |
+| morphing-rovers | hand_designed | 0.0006 | 0.153 | 1 | 0 | 0 | 2.685 |
+| morphing-rovers | velocity_kmeans | 92.29 | 34.5 | 1603 | 0 | 0 | 2.206 |
+| morphing-rovers | es_fastsim | 102.3 | 57.37 | 863 | 0 | 0 | 2.197 |
+| morphing-rovers | ga_fastsim | 80.46 | 57.37 | 950 | 0 | 0 | 2.188 |
+| morphing-rovers | multi_fidelity | 116.6 | 57.37 | 653 | 0 | 0 | 2.18 |
+
+![convergence_morphing-rovers](docs/figures/convergence_morphing-rovers.png)
+![quality_fitness](docs/figures/quality_fitness.png)
+![scaling_evaluated](docs/figures/scaling_evaluated.png)
+![scaling_peak_mb](docs/figures/scaling_peak_mb.png)
+![scaling_seconds](docs/figures/scaling_seconds.png)
 <!-- vsi:results:end -->
 
 ### 5. Conclusions
-_To be written._
+1. **Structure beats blind search.** Random search in 19 133 dimensions stays at f ≈ 9.4; writing a
+   proportional steering controller into the network by hand gives 2.69 with zero search.
+2. **The forms are a clustering problem.** Clustering terrain patches with the official velocity function as
+   similarity (our velocity k-means) is a fast and effective way to design the 4 forms (2.69 → 2.21).
+3. **Cheap surrogates make search affordable, but only up to a point.** The 1-D fast simulator (75× faster)
+   allowed thousands of evaluations for masks and morph threshold; the final, fine decisions had to be made with
+   the official simulator because the simulation is chaotic (≈ 0.06 error per scenario).
+4. **Exact algorithms as measuring sticks.** Dijkstra (steering) and dynamic programming (morph timing) do not
+   produce a controller, but they tell us where the remaining time is lost: the morph cooldown
+   (optimal timing 1.85 vs 2.15) and driving through slow terrain (oracle 1.89 vs 2.14).
+5. **Negative results.** Imitation learning of the oracle (DAgger) and a random-feature morph policy did not
+   beat the hand-designed controller; tuning on a subset of scenarios over-fits.
+
+Best solution: official fitness **2.139**. **26 of 30 samples** are reached within the 500 steps; in the other 4
+(map 2/scenario 1, map 3/3, map 5/5, map 6/5 — long routes) the rover ends 0.1 % to 41 % of the initial
+distance away from the sample. Submission: [submission/morphing-rovers.json](submission/morphing-rovers.json).
+
+**Future work:** a morph decision that looks ahead along the path (the DP shows up to 14 % gain), and steering
+learned from a local oracle that only uses what the 89×89 view contains.
 
 ## Tools used
 - Project scaffold, data download, metrics and report helpers: VSI (`vsi/`).

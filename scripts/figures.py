@@ -1,4 +1,4 @@
-"""Figures for the report -> docs/figures/.
+"""Figures for the report -> docs/img/ (docs/figures belongs to VSI: `tasks.py report` rewrites it).
 
 usage: python scripts/figures.py <chromosome .npy>
 """
@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import esa_problem, layout
 
-OUT = Path("docs/figures")
+OUT = Path("docs/img")
 udp = esa_problem.load_udp("morphing-rovers")
 off = importlib.import_module("official.morphing-rovers")
 x = np.load(sys.argv[1])
@@ -55,4 +55,4 @@ for m, ax in enumerate(axes.flat):
     ax.set_title(f"map {m+1}, scenario 1: {t+1} steps (T_min {d0/11:.0f})")
 axes.flat[0].legend(fontsize=7, loc="best")
 fig.tight_layout(); fig.savefig(OUT / "trajectories.png", dpi=110); plt.close(fig)
-print("written:", sorted(p.name for p in OUT.iterdir()))
+print("written: forms.png, trajectories.png in", OUT)
