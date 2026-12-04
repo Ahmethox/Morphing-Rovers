@@ -311,6 +311,12 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   report the share whose U is at least as extreme as the observed one. Time O(C(n+m, n)·n·m), space O(n+m).
 - **Result:** ES 2.1135 ± 0.0041, GA 2.1319 ± 0.0061, random search 2.1382 ± 0 (never improves);
   p = 0.008 for every pair, the minimum possible with 5 + 5 runs (complete separation).
+- **Step-size restarts** (`one_plus_one_es(..., restart_below=0.05)`): the convergence plot shows the ES
+  stalling after ~500 evaluations because the 1/5 rule shrinks sigma. Resetting sigma to its initial value
+  when it falls below 5 % of it escapes local minima on Rastrigin (test), but on our problem it is slightly
+  *worse*: 2.1207 ± 0.0051 vs 2.1135 ± 0.0041 (p = 0.056, not significant; still better than the GA,
+  p = 0.032). The stall is not a clean local minimum but a rough plateau, and the big steps after a reset
+  land far from the good region. Kept as an option, not used.
 - **Alternatives:** Welch's t-test (assumes normal means — doubtful with 5 runs); more runs (each costs
   ~4 minutes of CPU per method).
 

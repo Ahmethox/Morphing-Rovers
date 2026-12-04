@@ -246,12 +246,17 @@ Decision 11), so the final tuning always uses all 30 scenarios.
 |---|---|---|---|
 | random search | 2.1382 ± 0.0000 | 2.1382 | 2.1382 |
 | (1+1)-ES | **2.1135 ± 0.0041** | 2.1075 | 2.1183 |
+| (1+1)-ES with step-size restarts | 2.1207 ± 0.0051 | 2.1130 | 2.1255 |
 | genetic algorithm | 2.1319 ± 0.0061 | 2.1214 | 2.1369 |
 
-The exact Mann-Whitney rank test (`src/stats.py`) gives p = 0.008 for every pair — the smallest p-value
-possible with 5 + 5 runs: the ranking ES < GA < random search holds in every single run. Random search never
+The exact Mann-Whitney rank test (`src/stats.py`) gives p = 0.008 for every pair of ES, GA and random
+search — the smallest p-value possible with 5 + 5 runs: the ranking ES < GA < random search holds in every
+single run. Random search never
 improves on the start (in 485 dimensions a random box sample is almost never better); the ES gains most in
-its first ~500 evaluations, after which the 1/5 rule has shrunk its step size and it stagnates.
+its first ~500 evaluations, after which the 1/5 rule has shrunk its step size and it stagnates. Resetting the
+step size when it gets too small (`restart_below = 0.05`) helps on the Rastrigin test function, but *not*
+here (2.1207 vs 2.1135, p = 0.056; ES with restarts still beats the GA, p = 0.032): on this rough landscape
+the large steps after a restart mostly waste evaluations far from the good point.
 
 ![seeds](docs/img/compare_seeds.png)
 
