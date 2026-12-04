@@ -139,8 +139,8 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     kërkimi i rastësishëm 2.1382 (nuk përmirësohet kurrë). Testi Mann-Whitney (me renditje, pa supozuar
     shpërndarje normale) jep p = 1.1·10⁻⁵ për çdo çift. Kjo është vlera më e vogël e mundshme me 10 + 10
     ekzekutime, pra në çdo ekzekutim ES < GA < random. Shpërndarjen e saktë të U-së e llogarisim me programim
-    dinamik (rekurenca mbi vlerën më të madhe), jo duke provuar 184 756 ndarje. Testin e kemi shkruar vetë: provojmë të gjitha 252 ndarjet e mundshme
-    të 10 vlerave në dy grupe dhe shohim sa shpesh del një ndryshim të paktën aq i madh sa ai i vëzhguar.
+    dinamik (rekurenca mbi vlerën më të madhe), jo duke provuar 184 756 ndarje. Testin e kemi shkruar vetë (`src/stats.py`); me barazime (ties) provojmë të gjitha ndarjet,
+    pa barazime përdorim programimin dinamik.
 13. **ES-ja juaj ndalet pas ~500 vlerësimeve. Pse nuk e rinisni hapin σ?**
     E provuam: kur σ bie nën 5 % të vlerës fillestare e rikthejmë (restart). Në funksionin test Rastrigin
     kjo e nxjerr ES-in nga minimumet lokale (mesatarja 44.8 → 34.4). Në problemin tonë ishte pak më keq

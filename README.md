@@ -349,17 +349,18 @@ This is the main direction for future work.
 
 #### 4.4 Theory vs measured running time
 `scripts/scaling.py` times our building blocks for growing inputs and fits the slope of log(time) vs
-log(size) (slope 1 = linear; ranges over two runs — small inputs take micro- to milliseconds, so timer noise matters). 
+log(size) (slope 1 = linear; ranges over three runs — small inputs take micro- to milliseconds, so timer noise matters). 
 
 ![scaling](docs/img/scaling.png)
 
 
 | block | claimed complexity | measured slope | comment |
 |---|---|---|---|
-| `masks.velocity_matrix` (N patches) | O(k·N·121) | 1.06–1.23 | linear; small N are dominated by numpy overhead / cache |
+| `masks.velocity_matrix` (N patches) | O(k·N·121) | 1.06–1.36 | linear; above slope 1 when the (N, 121) temporaries outgrow the CPU cache |
+| `masks.velocity_prepared` (terrain part cached) | O(k·N·121) | 1.08 | same order, **~11× smaller constant** at N = 32 000 (5.8 ms vs 67 ms): no (N, 121) temporaries |
 | `fastsim.run_track` (L pixels) | O(min(L/v̄, T)) | 0.96–1.28 | linear until the 500-step cap, constant after it (grey crosses) |
-| `fastsim.optimal_schedule_steps` (L pixels) | O(L·k·9) | 0.92–1.02 | linear, as the DP table has L·k·9 cells |
-| `pathplan.dijkstra` (V nodes, 8V edges) | O((V+E) log V) | 1.02–1.05 | the log factor is too small to see in this range |
+| `fastsim.optimal_schedule_steps` (L pixels) | O(L·k·9) | 0.92–1.09 | linear, as the DP table has L·k·9 cells |
+| `pathplan.dijkstra` (V nodes, 8V edges) | O((V+E) log V) | 1.02–1.12 | the log factor is too small to see in this range |
 | official evaluation (S scenarios, 1 process) | O(S·T·c) | 1.00–1.01 | ~1.2 s per scenario; 8 processes: 30 scenarios in ~9 s |
 
 #### 4.5 Automatic results table (`python tasks.py run --budget 60`)
