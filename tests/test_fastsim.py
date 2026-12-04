@@ -86,3 +86,16 @@ def test_lookahead_avoids_a_short_detour():
     greedy = fastsim.run_track(v, 590.0, 1.0)
     ahead = fastsim.run_track_lookahead(v, 590.0, 1.0, 30.0)
     assert ahead < greedy
+
+
+def test_track_velocity_cache_is_exact_and_not_pickled():
+    import pickle
+    from masks import velocity_matrix
+    rng = np.random.default_rng(9)
+    tr = fastsim.Track(50.0, rng.normal(1, 3, (51, 11, 11)))
+    forms = rng.normal(1, 3, (4, 11, 11))
+    first = tr.velocities(forms)
+    assert np.array_equal(first, velocity_matrix(forms, tr.patches))
+    assert np.array_equal(tr.velocities(forms * 2), velocity_matrix(forms * 2, tr.patches))   # cache reused
+    copy = pickle.loads(pickle.dumps(tr))
+    assert "_prepared" not in copy.__dict__ and np.array_equal(copy.velocities(forms), first)

@@ -35,22 +35,34 @@ from evaluate import ALL_SCENARIOS, scenario_positions
 EPS_C = 0.03 ** 2          # same constant as the official velocity function
 
 
+def prepare_patches(patches: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The part of the velocity function that depends on the terrain only: patch norms (N,) and the unit
+    patches as a (121, N) matrix. Computed once per patch set; O(N * 121) time and space."""
+    p = patches.reshape(len(patches), -1).astype(float)
+    pn = np.linalg.norm(p, axis=1)
+    return pn, np.ascontiguousarray((p / pn[:, None]).T)
+
+
+def velocity_prepared(forms: np.ndarray, pn: np.ndarray, pu_t: np.ndarray) -> np.ndarray:
+    """velocity_matrix with the terrain part from prepare_patches: only O(k * N * 121) for the dot products,
+    no (N, 121) temporary arrays. This is what the fast simulator calls thousands of times."""
+    f = forms.reshape(len(forms), -1).astype(float)
+    fn = np.linalg.norm(f, axis=1)[:, None]                 # (k,1)
+    pn = pn[None, :]                                        # (1,N)
+    luminance = (2 * fn * pn + EPS_C) / (fn ** 2 + pn ** 2 + EPS_C)
+    # ||a - b|| for unit vectors = sqrt(2 - 2 a.b)
+    dist = np.sqrt(np.maximum(2 - 2 * (f / fn) @ pu_t, 0.0))
+    distance = (2 - dist) * 0.5
+    metric = (1 - distance * np.sqrt(luminance)) * 2
+    return 1.0 / (1 + metric ** 3)
+
+
 def velocity_matrix(forms: np.ndarray, patches: np.ndarray) -> np.ndarray:
     """V[i, j] = official velocity of form i on patch j, vectorised.  forms (k,11,11), patches (N,11,11).
 
     Time O(k * N * 121), space O(k * N).
     """
-    f = forms.reshape(len(forms), -1).astype(float)
-    p = patches.reshape(len(patches), -1).astype(float)
-    fn = np.linalg.norm(f, axis=1)[:, None]                 # (k,1)
-    pn = np.linalg.norm(p, axis=1)[None, :]                 # (1,N)
-    luminance = (2 * fn * pn + EPS_C) / (fn ** 2 + pn ** 2 + EPS_C)
-    fu, pu = f / fn, p / pn.T
-    # ||a - b|| for unit vectors = sqrt(2 - 2 a.b)
-    dist = np.sqrt(np.maximum(2 - 2 * fu @ pu.T, 0.0))
-    distance = (2 - dist) * 0.5
-    metric = (1 - distance * np.sqrt(luminance)) * 2
-    return 1.0 / (1 + metric ** 3)
+    return velocity_prepared(forms, *prepare_patches(patches))
 
 
 def surrogate_cost(forms: np.ndarray, patches: np.ndarray) -> float:

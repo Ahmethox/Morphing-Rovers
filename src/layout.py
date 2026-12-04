@@ -100,6 +100,7 @@ def masks(x) -> np.ndarray:
 
 
 def set_masks(x: np.ndarray, forms) -> None:
+    """Write 4 masks of shape (4, 11, 11) into the mask genes of x (in place)."""
     x[:NUM_MASK_PARAMS] = np.asarray(forms, dtype=float).reshape(-1)
 
 

@@ -60,6 +60,11 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   0.93–0.94) at **~120 ms instead of ~9 s** (75× faster), so thousands of evaluations become affordable.
   Without the cooldown the same masks would score 1.62 in the fast simulator, with it 2.13: the cooldown is
   the main loss, and the threshold attacks it.
+- **Later speed-up (same numbers):** 95 % of an evaluation was `velocity_matrix`, which normalised all
+  49 529 terrain patches again on every call although only the forms change. `masks.prepare_patches` now
+  computes the terrain part (norms, unit patches) once per track, cached in `Track.velocities`; an
+  evaluation of the 30 straight tracks takes **30 ms instead of 81 ms** (2.7×), with identical results
+  (tested).
 - **Results (3 000 fast evaluations each, same start, official fitness after the search):**
 
   | method | fast cost | official fitness |

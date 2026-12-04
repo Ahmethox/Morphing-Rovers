@@ -70,6 +70,7 @@ class Evaluator:
         self.simulations = 0
 
     def scores(self, x, scenarios=ALL_SCENARIOS) -> list[float]:
+        """Official score of x on every scenario in the list (same order), in parallel."""
         self.simulations += len(scenarios)
         return self._map(_job, [(np.asarray(x, dtype=float), m, s) for m, s in scenarios])
 
@@ -91,6 +92,7 @@ class Evaluator:
         return float(np.mean(self.scores(x, scenarios)))
 
     def close(self):
+        """Stop the worker processes (also done by the `with` block)."""
         if self._pool is not None:
             self._pool.shutdown()
             self._pool = None

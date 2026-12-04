@@ -18,14 +18,18 @@ import numpy as np
 
 
 class _Budget:
+    """Stop condition shared by all optimisers: a wall-clock limit and/or a number of evaluations."""
+
     def __init__(self, seconds, evaluations):
         self.end = time.time() + seconds if seconds is not None else float("inf")
         self.left = evaluations if evaluations is not None else float("inf")
 
     def ok(self) -> bool:
+        """True while both time and evaluations are left."""
         return self.left > 0 and time.time() < self.end
 
     def use(self):
+        """Count one evaluation."""
         self.left -= 1
 
 

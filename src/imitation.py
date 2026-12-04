@@ -49,6 +49,7 @@ def oracle_heading(position: np.ndarray, path: np.ndarray, lookahead: float = LO
 
 
 def turn_target(position, angle, path) -> float:
+    """The steering output (in [-1, 1], 1 = +45 degrees) that turns the rover towards the oracle heading."""
     diff = (oracle_heading(position, path) - angle + np.pi) % (2 * np.pi) - np.pi
     return float(np.clip(diff / (np.pi / 4), -1.0, 1.0))
 

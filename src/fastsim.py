@@ -28,7 +28,7 @@ import numpy as np
 import torch
 
 from evaluate import ALL_SCENARIOS, scenario_positions
-from masks import velocity_matrix
+from masks import prepare_patches, velocity_prepared
 
 MAX_V = 11.0            # official MAX_VELOCITY
 COOLDOWN = 8            # official MODE_COOLDOWN
@@ -43,6 +43,19 @@ class Track:
         self.length = length                 # d0
         self.patches = patches               # (ceil(length / res)+1, 11, 11)
         self.res = res                       # pixels of path between two patches
+
+    def velocities(self, forms: np.ndarray) -> np.ndarray:
+        """v[i, p] = velocity of form i at patch p. The terrain part is prepared on the first call and kept,
+        so repeated calls (one per optimiser evaluation) only do the k x N dot products."""
+        prep = self.__dict__.get("_prepared")             # tracks pickled before this cache have none
+        if prep is None:
+            prep = self._prepared = prepare_patches(self.patches)
+        return velocity_prepared(forms, *prep)
+
+    def __getstate__(self):                  # do not pickle the cache (it is 4x larger than the patches)
+        state = dict(self.__dict__)
+        state.pop("_prepared", None)
+        return state
 
 
 def build_tracks(udp, scenarios=ALL_SCENARIOS) -> list[Track]:
@@ -218,8 +231,8 @@ def optimal_schedule_steps(v: np.ndarray, length: float) -> int:
 
 
 def track_scores(forms: np.ndarray, tracks: list[Track], theta: float = 1.0) -> list[float]:
-    return [run_track(velocity_matrix(forms, tr.patches), tr.length, theta, getattr(tr, 'res', 1.0))
-            for tr in tracks]
+    """Fast-simulator score of every track with the threshold policy. O(sum of L * k * 121) + O(S * T)."""
+    return [run_track(tr.velocities(forms), tr.length, theta, getattr(tr, 'res', 1.0)) for tr in tracks]
 
 
 def cost(forms: np.ndarray, tracks: list[Track], theta: float = 1.0) -> float:

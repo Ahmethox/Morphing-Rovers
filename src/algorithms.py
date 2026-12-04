@@ -47,10 +47,12 @@ def _cached(name: str, build):
 
 
 def patches(udp) -> np.ndarray:
+    """Terrain patches every 4 px along the 30 straight paths (input of velocity k-means), cached."""
     return _cached("patches.pkl", lambda: masks.sample_patches(udp, step=4.0))
 
 
 def tracks(udp) -> list:
+    """Straight-segment tracks of the fast simulator for the 30 scenarios, cached."""
     return _cached("tracks.pkl", lambda: fastsim.build_tracks(udp))
 
 
@@ -131,10 +133,12 @@ def _fastsim_search(method, udp, budget_seconds, meter, rng):
 
 
 def es_fastsim(udp, budget_seconds, meter, rng):
+    """Decision 4 with the (1+1)-ES as search method."""
     return _fastsim_search("es", udp, budget_seconds, meter, rng)
 
 
 def ga_fastsim(udp, budget_seconds, meter, rng):
+    """Decision 4 with the genetic algorithm as search method."""
     return _fastsim_search("ga", udp, budget_seconds, meter, rng)
 
 
