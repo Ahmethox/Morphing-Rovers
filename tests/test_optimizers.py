@@ -43,3 +43,23 @@ def test_mask_restricts_which_genes_move():
     x, _, _ = optimizers.one_plus_one_es(sphere, np.zeros(6), np.full(6, -9.0), np.full(6, 9.0), 1.0, rng,
                                          evaluations=200, mask=mask)
     assert np.all(x[2:] == 0) and np.any(x[:2] != 0)
+
+
+def rastrigin(x):
+    return float(np.sum(x ** 2) + 10 * np.sum(1 - np.cos(2 * np.pi * x)))
+
+
+def test_step_size_restarts_escape_local_minima():
+    # from x0 = 3 the plain ES gets stuck in the local minimum next to the start (every child fails, sigma
+    # shrinks to nothing); resetting sigma lets it jump to better basins
+    lower, upper = np.full(5, -5.12), np.full(5, 5.12)
+
+    def run(restart_below, seed):
+        return optimizers.one_plus_one_es(rastrigin, np.full(5, 3.0), lower, upper, 1.0,
+                                          np.random.default_rng(seed), evaluations=3000,
+                                          restart_below=restart_below)[1]
+
+    plain = [run(None, s) for s in range(10)]
+    restarted = [run(0.05, s) for s in range(10)]
+    assert np.mean(restarted) < np.mean(plain)
+    assert all(r <= rastrigin(np.full(5, 3.0)) for r in restarted)       # never worse than the start

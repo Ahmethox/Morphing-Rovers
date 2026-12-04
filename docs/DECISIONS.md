@@ -280,11 +280,39 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   version): morph iff ahead_best − λ·e_prev > b, over a grid of λ and b → best 2.129 (W = 0) and 2.151–2.159
   for W = 16–44. **No gain** — the information that matters (current form vs best form ahead) is exactly
   what such a rule cannot see. This also explains why the random-feature policy of Decision 9 could not win.
+- **A rule that does know the current form** (the network gets it as a one-hot input): "morph iff the
+  current form is slow on average within ±16 px of the rover". The window is symmetric, so it needs no
+  heading, and with the true speeds it reaches **2.025**. Could the view predict those means linearly?
+  (`scripts/lookahead_information.py`, train on even / test on odd tracks):
+
+  | features (linear read-out) | test R² form 0 / 1 / 2 / 3 | rule score |
+  |---|---|---|
+  | true ±16 px means (upper bound) | 1 / 1 / 1 / 1 | 2.025 |
+  | velocity of every form on 9 *unrotated* patches around the rover (oracle) | 0.88 / −0.10 / −0.27 / −0.07 | 2.105 |
+  | 38 random tanh terrain features (Decision 9) | 0.03 / −0.19 / −0.33 / −0.17 | 2.165 |
+
+  Even the oracle features fail for forms 1–3: these masks are not rotation-symmetric, so their speed depends
+  on the *heading*, while the network's 89×89 view is not rotated with the rover. The obstacle is this
+  missing rotation, not the size of the network.
 - **Consequence:** the biggest remaining improvement (−10 %) needs a network that computes per-form speeds
   over the terrain ahead (rotation by the heading + the velocity function inside the convolution layers).
   This is far beyond hand-designed wires and needs a gradient-free search in thousands of dimensions with a
   9 s objective; we document it as future work instead of pursuing it.
 - **Complexity:** one look-ahead replay O(k·L) set-up (prefix sums) + O(T) steps; the study takes ~8 s.
+
+## Decision 15 — Comparing stochastic optimisers over seeds with an exact rank test
+- **What:** `scripts/compare_seeds.py` runs random search, (1+1)-ES and the GA 5 times each (seeds 0–4,
+  2 000 fast-simulator evaluations, same start, in parallel) and compares the final costs with the exact
+  two-sided Mann-Whitney U test in `src/stats.py` (tested on hand-computed cases).
+- **Why:** one run per method (README 4.2, first table) cannot tell a real difference from luck. The rank test
+  needs no normality assumption, which matters for 5 values of a skewed quantity.
+- **How the test works:** U counts the pairs (a_i, b_j) with a_i < b_j. Under "no difference" every split of
+  the 10 pooled values into two groups of 5 is equally likely, so we enumerate all C(10, 5) = 252 splits and
+  report the share whose U is at least as extreme as the observed one. Time O(C(n+m, n)·n·m), space O(n+m).
+- **Result:** ES 2.1135 ± 0.0041, GA 2.1319 ± 0.0061, random search 2.1382 ± 0 (never improves);
+  p = 0.008 for every pair, the minimum possible with 5 + 5 runs (complete separation).
+- **Alternatives:** Welch's t-test (assumes normal means — doubtful with 5 runs); more runs (each costs
+  ~4 minutes of CPU per method).
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):

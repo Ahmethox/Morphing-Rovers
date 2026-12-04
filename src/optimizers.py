@@ -61,12 +61,17 @@ def random_search(f, x0, lower, upper, radius, rng, seconds=None, evaluations=No
 
 
 def one_plus_one_es(f, x0, lower, upper, sigma, rng, seconds=None, evaluations=None, meter=None,
-                    mask=None):
+                    mask=None, restart_below=None):
     """(1+1) Evolution Strategy with Rechenberg's 1/5 success rule.
 
     child = parent + sigma * N(0, I) on the genes selected by `mask`; the child replaces the parent when it
     is not worse. sigma *= 1.5^(1/4) on success and 1.5^(-1/16) on failure, which keeps the success rate
     near 1/5. Time O(E * (n + cost(f))), space O(n).
+
+    restart_below: in a local minimum every child fails and sigma shrinks geometrically (x 0.975 per failure),
+    so the search stalls. If set, sigma is reset to its initial value once it falls below
+    restart_below * sigma0; the search continues from the best point (a "step-size restart"; unlike a full
+    restart it keeps the progress made so far).
     """
     history, best = [], [np.asarray(x0, float).copy(), float("inf")]
     budget = _Budget(seconds, evaluations)
@@ -75,7 +80,10 @@ def one_plus_one_es(f, x0, lower, upper, sigma, rng, seconds=None, evaluations=N
     parent_f = g(parent)
     genes = np.arange(len(parent)) if mask is None else np.flatnonzero(mask)
     up, down = 1.5 ** 0.25, 1.5 ** (-1 / 16)
+    sigma0 = sigma
     while budget.ok():
+        if restart_below is not None and sigma < restart_below * sigma0:
+            sigma = sigma0
         child = parent.copy()
         child[genes] += sigma * rng.standard_normal(len(genes))
         child = np.clip(child, lower, upper)

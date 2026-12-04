@@ -134,3 +134,9 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     (±44 px) e përmban këtë terren, por për ta përdorur rrjeti duhet të llogarisë shpejtësinë e *secilës* formë
     mbi terrenin përpara, një funksion jolinear në një pamje që nuk rrotullohet me roverin. E testuam: rregullat
     që një lexim linear mund t'i realizojë nuk fitojnë asgjë (2.13–2.16). Kjo mbetet punë për të ardhmen.
+12. **Si e dini që (1+1)-ES është më i mirë se GA dhe se kërkimi i rastësishëm, dhe jo thjesht me fat?**
+    E ekzekutuam secilën metodë 5 herë me seed të ndryshëm (Vendimi 15). ES: 2.1135 ± 0.0041, GA: 2.1319 ± 0.0061,
+    kërkimi i rastësishëm 2.1382 (nuk përmirësohet kurrë). Testi Mann-Whitney (me renditje, pa supozuar
+    shpërndarje normale) jep p = 0.008 për çdo çift. Kjo është vlera më e vogël e mundshme me 5 + 5 ekzekutime,
+    pra në çdo ekzekutim ES < GA < random. Testin e kemi shkruar vetë: provojmë të gjitha 252 ndarjet e mundshme
+    të 10 vlerave në dy grupe dhe shohim sa shpesh del një ndryshim të paktën aq i madh sa ai i vëzhguar.

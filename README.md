@@ -240,6 +240,21 @@ Decision 11), so the final tuning always uses all 30 scenarios.
 | (1+1)-ES | **2.108** | 2.177 |
 | genetic algorithm | 2.133 | **2.167** |
 
+**Over several seeds** (`scripts/compare_seeds.py`: 5 runs per method, 2 000 evaluations each, same start):
+
+| method | final fast cost, mean ± std | best | worst |
+|---|---|---|---|
+| random search | 2.1382 ± 0.0000 | 2.1382 | 2.1382 |
+| (1+1)-ES | **2.1135 ± 0.0041** | 2.1075 | 2.1183 |
+| genetic algorithm | 2.1319 ± 0.0061 | 2.1214 | 2.1369 |
+
+The exact Mann-Whitney rank test (`src/stats.py`) gives p = 0.008 for every pair — the smallest p-value
+possible with 5 + 5 runs: the ranking ES < GA < random search holds in every single run. Random search never
+improves on the start (in 485 dimensions a random box sample is almost never better); the ES gains most in
+its first ~500 evaluations, after which the 1/5 rule has shrunk its step size and it stagnates.
+
+![seeds](docs/img/compare_seeds.png)
+
 The same gap appears with the higher-fidelity rollout tracks (terrain every 0.25 px along the real path):
 they reproduce the official fitness of the tuned solution almost exactly (2.1390 vs 2.1403), yet an ES on
 them lowers the surrogate to 2.111 while the official fitness rises to 2.184 (Decision 12). A surrogate that
@@ -316,8 +331,10 @@ by the active form):**
 If the morph decision could compare the current form with the best form over the next ~32 px of terrain, the
 fast-simulator score would drop from 2.153 to **1.934** (−10 %, 70 % of the gap to the perfect schedule).
 The network's view (±44 px) contains that terrain, but a linear read-out of view features cannot compute
-per-form speeds: the best rule of that kind reaches only 2.129–2.159. This is the main direction for future
-work.
+per-form speeds: the best rule of that kind reaches only 2.129–2.159. Even a rule that uses the current
+form (known to the network) fails in practice: the speed of the asymmetric forms depends on the heading, but
+the view is not rotated, so even oracle features of the view predict it with R² < 0 for 3 of the 4 forms.
+This is the main direction for future work.
 
 ![look-ahead](docs/img/lookahead.png)
 
@@ -405,10 +422,11 @@ learned from a local oracle that only uses what the 89×89 view contains.
 | `src/pathplan.py` | Dijkstra lower bound for steering |
 | `src/imitation.py` | DAgger imitation of the Dijkstra oracle (experiment) |
 | `src/morphpolicy.py` | random-feature morph policy (experiment) |
+| `src/stats.py` | exact Mann-Whitney rank test for comparing optimisers over seeds |
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 100 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
+| `tests/` | 109 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -430,8 +448,9 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 11 subset vs all | `subset_validation.py <seconds>` | `fast_ga_1.npy` → `subset_tuned.npy` |
 | 12 rollout-track search | `rollout_track_search.py <evals> <every> <seed>` | `rollout_tracks_q.pkl` → `rollout_search_best.npy` |
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
-| 14 look-ahead morphing | `lookahead_study.py` | `tracks.pkl` → `docs/img/lookahead.png` |
+| 14 look-ahead morphing | `lookahead_study.py`, `lookahead_information.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
+| 4.2 seeds comparison | `compare_seeds.py [evals] [runs]` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
