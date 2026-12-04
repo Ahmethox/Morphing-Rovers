@@ -1,5 +1,5 @@
 """Can the network fit the oracle data at all? Offline training on the oracle rollouts only."""
-import sys, json, time
+import json, time
 from pathlib import Path
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np, torch
@@ -18,7 +18,6 @@ v, s, y = data
 straight = np.clip(4 * s[:, 2], -1, 1)
 print(f"samples {len(y)}; target var {y.var():.4f}; straight-controller mse {np.mean((straight-y)**2):.4f}; "
       f"share |y|=1: {np.mean(np.abs(y) > 0.999):.2f}; share straight saturated: {np.mean(np.abs(straight) > 0.999):.2f}")
-import itertools
 for conv_scale, train_gain in [(8.0, False), (8.0, True)]:
     x = imitation.prepare(x0, scale=0.02, conv_scale=conv_scale)
     t = time.time()

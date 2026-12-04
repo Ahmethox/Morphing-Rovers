@@ -9,7 +9,7 @@ in the README:
     official evaluation (S scenarios)        O(S T c)            -> slope 1
 Writes results/scaling.csv and docs/img/scaling.png.
 """
-import sys, time, csv
+import time, csv
 from pathlib import Path
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np

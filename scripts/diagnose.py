@@ -1,7 +1,6 @@
 """Where is the time lost? Compare the speed the rover had with the speed its best form would have had."""
-import sys
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
-import importlib, numpy as np, torch
+import importlib, numpy as np
 import controller, esa_problem, masks
 udp = esa_problem.load_udp("morphing-rovers")
 off = importlib.import_module("official.morphing-rovers")

@@ -23,3 +23,15 @@ def test_run_script_returns_the_example_unchanged():
     with Meter() as meter:
         [x] = algorithms.official_example(udp, 1.0, meter, random.Random(0))
     assert np.array_equal(x, udp.example())
+
+
+def test_inference_mode_does_not_change_the_scores():
+    # evaluate.py runs the official code under torch.inference_mode(): the numbers must not change
+    import importlib
+    import controller
+    udp = esa_problem.load_udp("morphing-rovers")
+    official = importlib.import_module("official.morphing-rovers")
+    x = controller.steering_chromosome()
+    for m, s in [(0, 0), (2, 1), (4, 4)]:
+        d, t = udp.run_single_scenario(official.Rover(x), m, s)          # plain official code
+        assert scenario_score(x, m, s) == pytest.approx(float((1 + d) * t), abs=1e-12)

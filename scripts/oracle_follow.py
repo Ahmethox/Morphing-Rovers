@@ -1,8 +1,8 @@
 """Oracle test: the official rover (forms, morphing, cooldown) but steering along the Dijkstra path.
 Turn rate is limited to 45 degrees per step like the real controller. Compares with straight steering."""
-import sys, json, importlib
+import json, importlib
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
-import numpy as np, torch
+import numpy as np
 import esa_problem
 udp = esa_problem.load_udp("morphing-rovers")
 off = importlib.import_module("official.morphing-rovers")

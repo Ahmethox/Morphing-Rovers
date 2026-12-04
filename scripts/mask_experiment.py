@@ -1,5 +1,5 @@
 """Design masks with velocity k-means and compare the surrogate cost with the official fitness."""
-import sys, time
+import time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, esa_problem, masks

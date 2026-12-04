@@ -41,9 +41,12 @@ def scenario_positions(map_id: int, scenario_id: int) -> tuple[np.ndarray, np.nd
 
 def scenario_score(x, map_id: int, scenario_id: int) -> float:
     """Official score of one scenario. Time O(T * c) with T <= 500 steps and c = cost of one network pass."""
+    import torch
     udp, official = _load()
-    rover = official.Rover(np.asarray(x, dtype=float))
-    d, t = udp.run_single_scenario(rover, map_id, scenario_id)
+    # inference_mode: no autograd bookkeeping in the official network; same numbers, ~15 % faster
+    with torch.inference_mode():
+        rover = official.Rover(np.asarray(x, dtype=float))
+        d, t = udp.run_single_scenario(rover, map_id, scenario_id)
     return float((1 + d) * t)
 
 

@@ -1,9 +1,9 @@
 """Quick check: official example vs. our straight-to-target controller on all 30 scenarios."""
-import sys, time
+import time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, esa_problem
-from evaluate import Evaluator, ALL_SCENARIOS
+from evaluate import Evaluator
 
 if __name__ == "__main__":
     udp = esa_problem.load_udp("morphing-rovers")

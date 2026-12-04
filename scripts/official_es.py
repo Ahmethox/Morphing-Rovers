@@ -6,7 +6,7 @@ q = 0 reproduces the starting chromosome exactly. The best chromosome is saved a
 usage: python scripts/official_es.py <start .npy> <seconds> <out .npy> [seed=7] [sigma=1.0]
 (a restart from an already tuned chromosome should use a new seed and a smaller sigma)
 """
-import sys, time, random
+import sys, time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, esa_problem, layout, morphpolicy, optimizers

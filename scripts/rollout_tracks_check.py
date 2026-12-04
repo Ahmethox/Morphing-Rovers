@@ -1,5 +1,5 @@
 """Fidelity of fast-simulator tracks built from official rollouts vs straight segments."""
-import sys, time, pickle
+import time, pickle
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np

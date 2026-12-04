@@ -1,5 +1,5 @@
 """Dijkstra lower bound vs straight line (free morphing) on one scenario per map."""
-import sys, time, json
+import time, json
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import esa_problem, layout, pathplan

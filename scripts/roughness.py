@@ -6,7 +6,8 @@ For random unit directions d (same relative scaling as the trust region) we eval
 for eps from 1e-4 to 3e-2. A smooth function changes by O(eps); a rough one jumps already at tiny eps.
 Writes results/roughness.csv and docs/img/roughness.png.
 
-usage: python scripts/roughness.py <chromosome .npy> [directions=3]
+usage: python scripts/roughness.py <chromosome .npy> [directions=3] [tag]
+With a tag the outputs are results/roughness_<tag>.csv and docs/img/roughness_<tag>.png.
 """
 import sys, csv
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
@@ -22,6 +23,7 @@ EPS = [1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2]
 if __name__ == "__main__":
     x0 = np.load(sys.argv[1])
     n_dir = int(sys.argv[2]) if len(sys.argv) > 2 else 3
+    tag = f"_{sys.argv[3]}" if len(sys.argv) > 3 else ""
     gain0 = controller.read_gain(x0)
     z0 = controller.shape_vector(x0)
     scale = np.abs(z0) + 0.1
@@ -46,8 +48,10 @@ if __name__ == "__main__":
                 f, m = ev(build(z)), model(z)
                 rows.append((k, eps, f - f0, m - m0))
                 print(f"dir {k} eps {eps:.0e}: official {f - f0:+.4f}  model {m - m0:+.4f}", flush=True)
+    worse = sum(r[2] > 0 for r in rows)
+    print(f"official fitness worse in {worse} of {len(rows)} perturbations")
 
-    with open("results/roughness.csv", "w", newline="") as fh:
+    with open(f"results/roughness{tag}.csv", "w", newline="") as fh:
         w = csv.writer(fh); w.writerow(["direction", "eps", "delta_official", "delta_model"]); w.writerows(rows)
 
     r = np.array(rows)
@@ -60,4 +64,4 @@ if __name__ == "__main__":
     ax.set_xlabel("relative perturbation eps"); ax.set_ylabel("|change of the score|")
     ax.set_title("Roughness of the objective around the tuned solution")
     ax.legend(fontsize=8); ax.grid(True, which="both", alpha=0.3)
-    fig.tight_layout(); fig.savefig("docs/img/roughness.png", dpi=120)
+    fig.tight_layout(); fig.savefig(f"docs/img/roughness{tag}.png", dpi=120)

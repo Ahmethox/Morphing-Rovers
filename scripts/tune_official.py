@@ -2,7 +2,7 @@
 
 usage: python scripts/tune_official.py <start .npy from optimise_masks_fastsim.py> <seconds>
 """
-import sys, time, random
+import sys, random
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import algorithms, controller, esa_problem

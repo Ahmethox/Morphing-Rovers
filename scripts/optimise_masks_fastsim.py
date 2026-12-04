@@ -2,10 +2,10 @@
 
 usage: python scripts/optimise_masks_fastsim.py <method: es|ga|rs> <evaluations> <seed>
 """
-import sys, time, pickle, json
+import sys, time, pickle
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
-import controller, esa_problem, fastsim, optimizers
+import controller, fastsim, optimizers
 from evaluate import Evaluator
 
 if __name__ == "__main__":

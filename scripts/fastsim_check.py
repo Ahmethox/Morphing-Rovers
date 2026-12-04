@@ -1,5 +1,5 @@
 """How close is the fast 1-D simulator to the official one? And how fast is it?"""
-import sys, time, pickle
+import time, pickle
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, esa_problem, fastsim

@@ -5,7 +5,7 @@ usage: python scripts/figures.py <chromosome .npy>
 import sys, json, importlib
 from pathlib import Path
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
-import numpy as np, torch
+import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
