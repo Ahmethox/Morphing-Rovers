@@ -116,8 +116,9 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Why:** per-scenario analysis showed that the gap between "straight line, free morphing" (~1.50) and
   the real score (~2.14) is larger than the gain of better steering (~0.23). We need to know how much of it
   better *timing* of morphs could recover.
-- **Result (best tuned forms, all 30 tracks, 2.5 s):** threshold policy 2.153 → **optimal schedule
-  1.853** → no cooldown 1.624. A smarter morph policy could gain up to 14 %; it would need to look at the
+- **Result (best tuned forms, all 30 tracks, 2 s, `scripts/dp_bound.py`):** threshold policy 2.153 →
+  **optimal schedule 1.835** → best form at every pixel without cooldown 1.429 (2 tracks are too long even
+  for the optimal schedule). A smarter morph policy could gain up to 15 %; it would need to look at the
   terrain ahead (visible in the network's 89×89 view, ±44 px ≈ one cooldown of travel).
 - **Complexity:** O(L · k · 9) time and space per track (L pixels, k = 4 forms): ~50 000 states.
   Verified against brute force over all decision sequences on 10 random tracks.
@@ -216,6 +217,39 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Consequence:** the search was stopped. Shape changes are only accepted when verified on the official
   simulator (Decisions 5 and 10); rebuilding the tracks after every accepted step would be the next option,
   but it costs one official rollout per step and so loses most of the speed advantage.
+
+## Decision 13 — Trust-region model management, and how rough the objective really is
+- **What:** `src/trustregion.py` (tested on a toy problem whose model is only right near the current point)
+  and `scripts/trust_region_official.py`. Each round rebuilds the rollout tracks around the current chromosome
+  (in parallel, `Evaluator.rollout_tracks`, ~130 s), searches the fast simulator only inside a box of relative
+  radius r (80 model evaluations), verifies the proposal on all 30 scenarios, accepts only real improvements
+  and halves r after a failure (doubles it after a reliable success, rho >= 0.75).
+- **Why:** the standard remedy for Decision 12 (surrogate exploited far from where it is valid).
+- **Result (start: tuned solution, official 2.1403):**
+
+  | round | radius r | model | official | |
+  |---|---|---|---|---|
+  | 0 | 0.050 | 2.1390 → 2.1201 | 2.1403 → 2.1657 | reject |
+  | 1 | 0.025 | 2.1390 → 2.1147 | 2.1403 → 2.1591 | reject |
+  | 2 | 0.0125 | 2.1390 → 2.1173 | 2.1403 → 2.1604 | reject |
+  | 3 | 0.0063 | 2.1390 → 2.1186 | 2.1403 → 2.1538 | reject |
+  | 4 | 0.0031 | 2.1390 → 2.1370 | 2.1403 → 2.1504 | reject |
+
+  The radius fell below its minimum after 5 rounds: no step was accepted at any radius.
+- **Roughness measurement (`scripts/roughness.py`, figure `docs/img/roughness.png`):** along 3 random
+  directions, perturbations of relative size eps = 1e-4 … 3e-2:
+  * the official fitness gets **worse in all 18 cases**; already at eps = 1e-4 (0.01 % change of every gene)
+    it moves by 0.002–0.003, about 100× more than a smooth function would (slope ≈ 0.4 instead of 1 on log-log);
+  * the model changes are of similar size but their sign is unrelated to the official change.
+- **Interpretation:** the objective is piecewise constant with tiny pieces (pixel rounding of the position,
+  argmax over forms, the morph threshold, the 6 px arrival test): any change moves some rover across a
+  pixel boundary and the trajectories diverge. The tuned solution is the best of ~300 official evaluations,
+  so it sits in an unusually good "piece" — every neighbour is worse on average (selection effect).
+  No local model can predict which piece a neighbour lands in, so model-based local search cannot work here;
+  only direct search on the official objective (Decisions 5, 10) improves it, and with diminishing returns.
+- **Complexity:** per round O(S · (T · c + L / res) + 80 · cost(m) + S · T · c); memory O(Σ L / res · 121).
+- **Alternatives:** smoothing the objective by averaging over small perturbations (costs many official
+  evaluations per point); a larger structural change (look-ahead steering / morphing) instead of fine tuning.
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):

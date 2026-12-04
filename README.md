@@ -212,6 +212,8 @@ repeat until the time is up:
 Never worse than the start (only verified improvements are accepted). Time per round
 O(S · (T · c + L/res) + inner_evals · cost(m) + S · T · c); space O(n + Σ L/res · 121).
 
+![trust region](docs/img/diag_trust_region.png)
+
 ### 4. Experiments and results
 All numbers are the official fitness (mean over the 30 scenarios, lower is better, 1.0 = ideal), measured on
 a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -244,13 +246,21 @@ them lowers the surrogate to 2.111 while the official fitness rises to 2.184 (De
 is accurate *at* one solution is not accurate *around* it in a chaotic system, so every shape change of the
 final solution was verified on the official simulator.
 
+Even restricting the surrogate to a small trust region does not help (Decision 13): over 5 rounds with the
+radius halved from 5 % to 0.3 % every proposal was rejected. The reason is measured in the figure below:
+changing every gene by only 0.01 % already moves the official fitness by 0.002–0.003, and all 18 random
+perturbations made the tuned solution worse. The objective is piecewise constant on a very fine scale
+(pixel rounding, argmax, thresholds), so no local model can predict it.
+
+![roughness](docs/img/roughness.png)
+
 #### 4.3 Bounds: how far could we still go?
 | model (all 30 scenarios) | value |
 |---|---|
 | straight path, best form always available (no cooldown) | 1.50 |
 | Dijkstra path, no cooldown | 1.28 |
 | official rover following the Dijkstra path (oracle) | 1.887 |
-| straight path, optimal morph timing (DP) | 1.853 |
+| straight path, optimal morph timing (DP, `scripts/dp_bound.py`) | 1.835 |
 | straight path, our threshold policy | 2.153 |
 
 The two big remaining sources of loss are the morph cooldown and steering through slow terrain; both need
@@ -365,7 +375,7 @@ Best solution: official fitness **2.139**. **26 of 30 samples** are reached with
 *outside* the area the official code allows, the rover gets within 2.2 px of it but crosses the border first
 (details in docs/DECISIONS.md, "why 4 samples are missed"). Submission: [submission/morphing-rovers.json](submission/morphing-rovers.json).
 
-**Future work:** a morph decision that looks ahead along the path (the DP shows up to 14 % gain), and steering
+**Future work:** a morph decision that looks ahead along the path (the DP shows up to 15 % gain), and steering
 learned from a local oracle that only uses what the 89×89 view contains.
 
 ## Tools used
@@ -389,6 +399,29 @@ learned from a local oracle that only uses what the 89×89 view contains.
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 67 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
+| `tests/` | 97 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
+
+## Reproducing the results
+Every number in the report comes from one script in `scripts/` (run from the repository root with the
+`.venv` Python; outputs go to `results/`, which is not committed). In the order of the design log:
+
+| decision | script | reads → writes |
+|---|---|---|
+| 1 hand-designed controller | `baseline_check.py` | — (prints official example vs controller) |
+| 3 velocity k-means | `mask_experiment.py`, then `mask_refine.py`; `diagnose.py` (where time is lost) | → `kmeans_forms.npy` → `refined_forms.npy` |
+| 4 fast simulator | `fastsim_check.py` (fidelity, speed); `optimise_masks_fastsim.py es\|ga\|rs <evals> <seed>` | `tracks.pkl` → `fast_<method>_<seed>.npy` |
+| 5 multi-fidelity | `tune_official.py results/fast_ga_1.npy <seconds>` | → `best_tuned.npy` (2.1403) |
+| 6 Dijkstra bound / oracle | `dijkstra_bound.py`, `plan_all.py`, `oracle_follow.py` | `best_tuned.npy` → `dijkstra_bound.json`, `plans.json` |
+| 7 DP morph timing | `dp_bound.py` (bound); `tests/test_fastsim.py` (DP vs brute force) | `tracks.pkl` → printed |
+| 8 DAgger | `imitation_fit.py`, `dagger.py <rounds> <epochs>` | `plans.json` → `best_dagger.npy` |
+| 9 random-feature policy | `morph_policy.py`, `rollout_tracks_check.py` | → `morph_policy_*.npy`, `rollout_tracks_q.pkl` |
+| 10 official ES | `official_es.py results/best_tuned.npy <seconds> results/best_official_es.npy` | → `best_official_es.npy` (2.1393) |
+| 11 subset vs all | `subset_validation.py <seconds>` | `fast_ga_1.npy` → `subset_tuned.npy` |
+| 12 rollout-track search | `rollout_track_search.py <evals> <every> <seed>` | `rollout_tracks_q.pkl` → `rollout_search_best.npy` |
+| 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
+| report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
+| submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
+
+`scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).

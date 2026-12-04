@@ -125,3 +125,40 @@ flowchart TD
 ```
 
 ![dp_morph](diag_dp_morph.png)
+
+## trust_region
+
+```mermaid
+```mermaid
+flowchart TD
+    s(["Current chromosome x,<br/>radius r"])
+    t[("Rollout tracks around x<br/>(30 official runs, parallel)")]
+    m["(1+1)-ES on the fast simulator<br/>inside the box |u| <= r"]
+    o["Official fitness of<br/>the proposal y (30 scenarios)"]
+    q{"f(y) < f(x)?"}
+    a["x = y; r = 2r if the<br/>model was reliable"]
+    h["r = r / 2"]
+    e{"r < r_min or<br/>time up?"}
+    r(["Best verified x"])
+    s --> t
+    t --> m
+    m --> o
+    o --> q
+    q -->|yes| a
+    q -->|no| h
+    a --> e
+    h --> e
+    e -->|no| t
+    e -->|yes| r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class m,o,a,h box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class s,r round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class q,e diamond
+    classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
+    class t data
+```
+```
+
+![trust_region](diag_trust_region.png)

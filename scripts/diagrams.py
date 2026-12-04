@@ -1,5 +1,4 @@
 """Diagrams of our own algorithms -> docs/img/diag_*.png and docs/img/diagrams.md (Mermaid)."""
-import sys
 from pathlib import Path
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 from vsi.diagrams import Diagram, Node
@@ -42,6 +41,18 @@ DIAGRAMS = {
         Node("r", "steps[0, form 0, 0]", "round")],
         [("s", "b", ""), ("b", "p", ""), ("p", "c", ""), ("c", "k", "yes"), ("c", "d", "no"),
          ("k", "q", ""), ("d", "q", ""), ("q", "p", "no"), ("q", "r", "yes")]),
+    "trust_region": Diagram("Trust-region model management", [
+        Node("s", "Current chromosome x,\nradius r", "round"),
+        Node("t", "Rollout tracks around x\n(30 official runs, parallel)", "data"),
+        Node("m", "(1+1)-ES on the fast simulator\ninside the box |u| <= r"),
+        Node("o", "Official fitness of\nthe proposal y (30 scenarios)"),
+        Node("q", "f(y) < f(x)?", "diamond"),
+        Node("a", "x = y; r = 2r if the\nmodel was reliable"),
+        Node("h", "r = r / 2"),
+        Node("e", "r < r_min or\ntime up?", "diamond"),
+        Node("r", "Best verified x", "round")],
+        [("s", "t", ""), ("t", "m", ""), ("m", "o", ""), ("o", "q", ""), ("q", "a", "yes"), ("q", "h", "no"),
+         ("a", "e", ""), ("h", "e", ""), ("e", "t", "no"), ("e", "r", "yes")]),
 }
 
 if __name__ == "__main__":
