@@ -197,6 +197,21 @@ optimise (w, c, b) ∈ R^40 with the (1+1)-ES on the fast simulator (or on the o
 ```
 Feature tracks O(L) view extractions; one fast evaluation O(L · 38 + S · T); space O(L · 38).
 
+#### 3.12 Trust-region model management — `trustregion.py`
+The fast simulator is only trustworthy close to the chromosome whose path it was recorded on (Decision 12),
+so it is only searched inside a box around that chromosome, and the box adapts to how good the predictions are.
+```
+x ← start; f_x ← f(x)                                         (f = official fitness, 30 scenarios)
+repeat until the time is up:
+    m ← fast simulator on rollout tracks recorded with x      (model exact near x)
+    u* ← (1+1)-ES on m(x + scale·u), |u_i| ≤ r                (cheap: inner_evals model calls)
+    y ← x + scale·u*;  predicted ← m(x) − m(y);  actual ← f_x − f(y)
+    if actual > 0:  x ← y;  if actual / predicted ≥ 0.75: r ← min(2r, r_max)
+    else:           r ← r / 2
+```
+Never worse than the start (only verified improvements are accepted). Time per round
+O(S · (T · c + L/res) + inner_evals · cost(m) + S · T · c); space O(n + Σ L/res · 121).
+
 ### 4. Experiments and results
 All numbers are the official fitness (mean over the 30 scenarios, lower is better, 1.0 = ideal), measured on
 a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -371,8 +386,9 @@ learned from a local oracle that only uses what the 89×89 view contains.
 | `src/pathplan.py` | Dijkstra lower bound for steering |
 | `src/imitation.py` | DAgger imitation of the Dijkstra oracle (experiment) |
 | `src/morphpolicy.py` | random-feature morph policy (experiment) |
+| `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 64 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
+| `tests/` | 67 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |

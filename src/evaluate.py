@@ -52,6 +52,12 @@ def _job(args):
     return scenario_score(x, m, s)
 
 
+def _track_job(args):
+    import fastsim                              # lazy: fastsim imports this module
+    x, m, s, res = args
+    return fastsim.build_tracks_from_rollouts(_load()[0], x, [(m, s)], res)[0]
+
+
 class Evaluator:
     """Callable  ev(x, scenarios) -> mean score.  Counts how many scenario simulations were run."""
 
@@ -68,6 +74,17 @@ class Evaluator:
         if self._pool is None:
             self._pool = ProcessPoolExecutor(self.workers, initializer=_load)
         return list(self._pool.map(_job, jobs))
+
+    def rollout_tracks(self, x, scenarios=ALL_SCENARIOS, res: float = 0.25) -> list:
+        """fastsim tracks along the paths the official rover with chromosome x drives, one per scenario,
+        built in parallel (one official rollout + the terrain patches per scenario)."""
+        self.simulations += len(scenarios)
+        jobs = [(np.asarray(x, dtype=float), m, s, res) for m, s in scenarios]
+        if self.workers <= 1 or len(jobs) == 1:
+            return [_track_job(j) for j in jobs]
+        if self._pool is None:
+            self._pool = ProcessPoolExecutor(self.workers, initializer=_load)
+        return list(self._pool.map(_track_job, jobs))
 
     def __call__(self, x, scenarios=ALL_SCENARIOS) -> float:
         return float(np.mean(self.scores(x, scenarios)))
