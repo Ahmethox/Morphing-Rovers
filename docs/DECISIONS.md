@@ -23,6 +23,9 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   1 torch thread each). It also allows scoring a subset of scenarios.
 - **Why:** the official `udp.fitness` takes ~29 s per chromosome on this laptop; the pool takes ~9 s on 8
   logical cores. The score is computed with the official `run_single_scenario`, so it is exact.
+- **Later improvement:** the official code is run under `torch.inference_mode()` (no autograd bookkeeping):
+  ~15 % faster (10 scenarios: 4.95 s → 4.20 s, one process), identical scores (tested against the plain
+  official code in `tests/test_example.py`).
 - **Complexity:** the same work O(S · T · c), divided over W workers (wall time ≈ S/W · T · c).
 
 ## Decision 3 — Velocity k-means: designing the 4 forms by clustering the terrain
@@ -245,11 +248,43 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   argmax over forms, the morph threshold, the 6 px arrival test): any change moves some rover across a
   pixel boundary and the trajectories diverge. The tuned solution is the best of ~300 official evaluations,
   so it sits in an unusually good "piece" — every neighbour is worse on average (selection effect).
+  **Control experiment** (`roughness.py results/ga_start.npy 3 untuned`, the *untuned* GA start, official
+  2.1673): only 12 of 18 perturbations are worse (6 improve), and at eps = 1e-4 the changes are 0.0003–0.0008
+  instead of 0.002–0.003. Around an ordinary point the landscape is rough but unbiased; the tuned point is a
+  lucky, sharp minimum — as expected from selecting the best of many noisy-looking evaluations.
   No local model can predict which piece a neighbour lands in, so model-based local search cannot work here;
   only direct search on the official objective (Decisions 5, 10) improves it, and with diminishing returns.
 - **Complexity:** per round O(S · (T · c + L / res) + 80 · cost(m) + S · T · c); memory O(Σ L / res · 121).
 - **Alternatives:** smoothing the objective by averaging over small perturbations (costs many official
   evaluations per point); a larger structural change (look-ahead steering / morphing) instead of fine tuning.
+
+## Decision 14 — How much would looking ahead help the morph decision, and can the network do it?
+- **What:** `fastsim.run_track_lookahead` (tested: window 0 equals `run_track`; on a track with a short
+  "bump" it skips the useless double morph) and `scripts/lookahead_study.py` (figure `docs/img/lookahead.png`).
+  The official rules fix *which* form a morph gives (the best for the terrain under the rover); the network
+  only decides *when*. The look-ahead rule asks to morph only if that form is also faster than the current
+  form on average over the next W pixels of the path.
+- **Result (best tuned forms, straight tracks, theta re-optimised per W):**
+
+  | window W (px) | 0 | 8 | 16 | 24 | 32 | 44 | 64 | 96 | DP |
+  |---|---|---|---|---|---|---|---|---|---|
+  | fast score | 2.153 | 2.057 | 2.000 | 1.951 | **1.934** | 1.949 | 1.954 | 2.041 | 1.835 |
+
+  A look-ahead of ~32 px — inside the network's 89×89 view (±44 px) — would recover about 70 % of the gap
+  to the perfect schedule (−10 %). Longer windows get worse: they average over terrain the rover will only
+  reach after the next cooldown.
+- **Can a linear read-out of terrain features do it?** The rule needs the speed of the *current* form ahead,
+  i.e. the official, non-linear velocity function of every form evaluated on the terrain ahead, from a view
+  that is not rotated with the heading. A linear read-out of view features only knows "how good is the best
+  form ahead" and e_prev. We tested that whole family with the *true* speeds (an upper bound for any learned
+  version): morph iff ahead_best − λ·e_prev > b, over a grid of λ and b → best 2.129 (W = 0) and 2.151–2.159
+  for W = 16–44. **No gain** — the information that matters (current form vs best form ahead) is exactly
+  what such a rule cannot see. This also explains why the random-feature policy of Decision 9 could not win.
+- **Consequence:** the biggest remaining improvement (−10 %) needs a network that computes per-form speeds
+  over the terrain ahead (rotation by the heading + the velocity function inside the convolution layers).
+  This is far beyond hand-designed wires and needs a gradient-free search in thousands of dimensions with a
+  9 s objective; we document it as future work instead of pursuing it.
+- **Complexity:** one look-ahead replay O(k·L) set-up (prefix sums) + O(T) steps; the study takes ~8 s.
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):
@@ -262,3 +297,9 @@ Checked with the best solution (official fitness 2.139):
   inside a ~4.4 px-wide strip (2743.6 ≤ x ≤ 2748 within 6 px of the sample). Our rover reached 2.2 px from the
   sample — but on the wrong side of the border, so it scores as a failure (d/d0 = 0.001). With steps of up to
   11 px this is largely a matter of luck; approaching along the border instead of across it would help.
+- **Can we buy that luck? (`scripts/screen_scenario.py`, two-stage screening):** perturb the masks of the
+  submitted solution, score each candidate only on map 5/scenario 5 (cheap, in parallel), and score the few
+  that collect the sample on all 30. Results: eps = 1e-3: 0 of 140; eps = 3e-3: 0 of 840; eps = 1e-2: 1 of 280
+  (that scenario 2.544 → 2.150, but all 30 got worse because the other scenarios lose more than the 0.013
+  gained). Small perturbations hardly move the end of the path, large ones damage the other 29 scenarios;
+  the submission is unchanged. Collecting this sample needs a different approach direction, not noise.

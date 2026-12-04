@@ -27,6 +27,9 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 | 6. Kufijtë (Dijkstra, DP) | Sa mund të fitojmë akoma? Dijkstra: me drejtim më të zgjuar 1.887; DP: me kohë optimale ndërrimi 1.835. | analizë |
 | 7. Imitim (DAgger) / politikë me veçori të rastësishme | Provuam t'i mësojmë rrjetit drejtimin dhe ndërrimin nga terreni. Nuk e kaluan 2.140 — rezultat negativ i dokumentuar. | 2.19 / 2.17 |
 | 8. ES direkt në objektivin zyrtar | 44 parametra (θ, fitimi, 4 shkallë maskash, 38 pesha të daljes), kërkim i gjatë me simulatorin zyrtar mbi të 30 skenarët. | **2.1393** (dorëzuar) |
+| 9. Pista nga rruga reale + zonë besimi | Simulatori i shpejtë vetëm afër zgjidhjes, çdo hap verifikohet zyrtarisht (Vendimet 12–13). Asnjë hap nuk u pranua. | negativ |
+| 10. Matja e ashpërsisë | Ndryshim 0.01 % i gjeneve e lëviz rezultatin 0.002–0.003: funksioni është "shkallë" shumë e imët. | shpjegon pse |
+| 11. Parashikimi përpara (look-ahead) | Ndërrim vetëm kur forma e re është më e mirë edhe 32 px përpara: −10 % në simulatorin e shpejtë, por rrjeti nuk e llogarit dot me lexim linear (Vendimi 14). | punë e ardhshme |
 
 ---
 
@@ -76,6 +79,15 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 - Rrjeti mëson të imitojë orakullin Dijkstra; pas çdo raundi rrjeti drejton vetë dhe orakulli etiketon gjendjet e reja.
 - **Pse nuk funksionoi:** orakulli ndjek një plan global, rrjeti sheh vetëm 89×89 piksele përreth.
 
+### Zona e besimit (trust region)
+- **Ideja:** modelin e lirë (simulatorin e shpejtë) e besojmë vetëm brenda një "kutie" me rreze r rreth
+  zgjidhjes. Gjejmë më të mirën brenda kutisë, e verifikojmë me simulatorin zyrtar: nëse është vërtet më mirë
+  e pranojmë (dhe e zgjerojmë r kur modeli parashikoi mirë), përndryshe e përgjysmojmë r.
+- **Garancia:** rezultati nuk bëhet kurrë më keq se fillimi, sepse pranohen vetëm përmirësime të verifikuara.
+- **Kompleksiteti për raund:** rindërtimi i pistave O(S·(T·c + L/res)) + 80 vlerësime të modelit + 1 zyrtar.
+- **Pse nuk funksionoi këtu:** funksioni zyrtar ndryshon në mënyrë të paparashikueshme edhe me 0.01 %
+  ndryshim, kështu që asnjë model lokal nuk e parashikon dot (Vendimi 13).
+
 ---
 
 ## 4. Pyetje të mundshme dhe përgjigje
@@ -115,3 +127,10 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     në 2.111 ndërsa ai zyrtar rritet në 2.184. Arsyeja: pistat janë regjistruar për *një* trajektore. Kur
     ndryshojnë shpejtësitë, roveri shkel piksele të tjera dhe surrogati nuk e njeh më terrenin. Optimizuesi
     shkon pikërisht atje ku surrogati gabon. Prandaj çdo ndryshim përfundimtar u verifikua me simulatorin zyrtar.
+11. **Ku humbet roveri më shumë kohë dhe pse nuk e rregulluat?**
+    Te koha e ndërrimit të formës. Kodi zyrtar vendos *cilën* formë merr roveri (më të mirën për terrenin nën të);
+    rrjeti vendos vetëm *kur*. Nëse roveri do të shihte ~32 px përpara dhe do të ndërronte vetëm kur forma e re
+    është më e shpejtë edhe aty, rezultati do të binte nga 2.153 në 1.934 (−10 %, Vendimi 14). Pamja e rrjetit
+    (±44 px) e përmban këtë terren, por për ta përdorur rrjeti duhet të llogarisë shpejtësinë e *secilës* formë
+    mbi terrenin përpara, një funksion jolinear në një pamje që nuk rrotullohet me roverin. E testuam: rregullat
+    që një lexim linear mund t'i realizojë nuk fitojnë asgjë (2.13–2.16). Kjo mbetet punë për të ardhmen.

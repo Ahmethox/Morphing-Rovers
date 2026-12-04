@@ -139,6 +139,48 @@ def run_track(v: np.ndarray, length: float, theta: float = 1.0, res: float = 1.0
     return (1 + remaining / length) * MAX_TIME / t_min
 
 
+def run_track_lookahead(v: np.ndarray, length: float, theta: float = 1.0, window: float = 0.0,
+                        res: float = 1.0) -> float:
+    """Like run_track, but the rover only asks to morph when the morph pays off over the next `window` pixels.
+
+    The official rules fix *which* form a morph gives (the best form for the terrain under the rover,
+    best[p]); the network only decides *when*. This policy asks to morph iff e_prev < theta and
+        mean speed of best[p] over [p, p + window]  >  mean speed of the current form over the same pixels,
+    i.e. it skips morphs into a form that is only briefly better. window = 0 is exactly run_track.
+
+    Models a morph policy that can see the terrain ahead (the network's view reaches ~44 px), to measure how
+    much of the DP gap (Decision 7) a limited look-ahead recovers. The window means are prefix sums, so one
+    replay is still O(MAX_TIME) after an O(k L) set-up.
+    """
+    if window <= 0:
+        return run_track(v, length, theta, res)
+    k, n = v.shape
+    w = max(1, int(round(window / res)))
+    csum = np.concatenate([np.zeros((k, 1)), np.cumsum(v, axis=1)], axis=1)
+    hi = np.minimum(np.arange(n) + w + 1, n)
+    ahead = (csum[:, hi] - csum[:, np.arange(n)]) / (hi - np.arange(n))      # (k, n) window means
+    best_form = v.argmax(axis=0)
+    last = n - 1
+    pos, mode, cooldown, e_prev = 0.0, 0, 0, 0.0
+    t_min = length / MAX_V
+    for step in range(MAX_TIME):
+        p = min(int(round(pos / res)), last)
+        vel = v[mode, p]
+        new = best_form[p]
+        if cooldown == 0 and e_prev < theta and ahead[new, p] > ahead[mode, p]:
+            if new != mode:
+                cooldown = COOLDOWN + 1
+            mode = new
+        if cooldown > 0:
+            cooldown -= 1
+        e_prev = vel
+        pos += MAX_V * vel
+        if length - pos <= RADIUS:
+            return step / t_min
+    remaining = max(length - pos, 0.0)
+    return (1 + remaining / length) * MAX_TIME / t_min
+
+
 def optimal_schedule_steps(v: np.ndarray, length: float) -> int:
     """Dynamic programming: fewest steps to cross one track with the *best possible* morph timing.
 

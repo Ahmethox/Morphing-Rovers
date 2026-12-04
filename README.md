@@ -312,6 +312,15 @@ by the active form):**
 ![forms](docs/img/forms.png)
 ![trajectories](docs/img/trajectories.png)
 
+#### 4.3b The value of looking ahead (Decision 14)
+If the morph decision could compare the current form with the best form over the next ~32 px of terrain, the
+fast-simulator score would drop from 2.153 to **1.934** (−10 %, 70 % of the gap to the perfect schedule).
+The network's view (±44 px) contains that terrain, but a linear read-out of view features cannot compute
+per-form speeds: the best rule of that kind reaches only 2.129–2.159. This is the main direction for future
+work.
+
+![look-ahead](docs/img/lookahead.png)
+
 #### 4.4 Theory vs measured running time
 `scripts/scaling.py` times our building blocks for growing inputs and fits the slope of log(time) vs
 log(size) (slope 1 = linear; ranges over two runs — small inputs take micro- to milliseconds, so timer noise matters). 
@@ -375,7 +384,7 @@ Best solution: official fitness **2.139**. **26 of 30 samples** are reached with
 *outside* the area the official code allows, the rover gets within 2.2 px of it but crosses the border first
 (details in docs/DECISIONS.md, "why 4 samples are missed"). Submission: [submission/morphing-rovers.json](submission/morphing-rovers.json).
 
-**Future work:** a morph decision that looks ahead along the path (the DP shows up to 15 % gain), and steering
+**Future work:** a morph decision that looks ahead along the path (the DP shows up to 15 % gain, a 32 px look-ahead 10 %, Decision 14), and steering
 learned from a local oracle that only uses what the 89×89 view contains.
 
 ## Tools used
@@ -399,7 +408,7 @@ learned from a local oracle that only uses what the 89×89 view contains.
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 97 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
+| `tests/` | 100 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -421,6 +430,8 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 11 subset vs all | `subset_validation.py <seconds>` | `fast_ga_1.npy` → `subset_tuned.npy` |
 | 12 rollout-track search | `rollout_track_search.py <evals> <every> <seed>` | `rollout_tracks_q.pkl` → `rollout_search_best.npy` |
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
+| 14 look-ahead morphing | `lookahead_study.py` | `tracks.pkl` → `docs/img/lookahead.png` |
+| missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
