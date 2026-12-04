@@ -3,27 +3,20 @@
 usage: python scripts/rollout_track_search.py <evaluations> <checkpoint every> <seed>
 """
 import sys, time, pickle
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
-import controller, fastsim, layout, optimizers
+import controller, fastsim, optimizers
 from evaluate import Evaluator
 
 if __name__ == "__main__":
     evals, every, seed = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
     tracks = pickle.load(open("results/rollout_tracks_q.pkl", "rb"))
     x0 = np.load("results/best_tuned.npy")
-    forms0 = layout.masks(x0).copy()
-    theta0 = float(layout.get_block(x0, "b_out")[0] / controller.SWITCH_GAIN)
-    gain0 = float(layout.get_block(x0, "w_out")[1, 0])
-    z0 = np.append(forms0.reshape(-1), theta0)
-    lower, upper = np.full(485, -100.0), np.full(485, 100.0)
-    lower[layout.MASK_CENTRES] = 1e-16
-    lower[-1], upper[-1] = 0.0, 1.0
-    f = lambda z: fastsim.cost(z[:484].reshape(4, 11, 11), tracks, z[-1])
-    build = lambda z: controller.steering_chromosome(forms=z[:484].reshape(4, 11, 11), gain=gain0, theta=float(z[-1]))
+    gain0 = controller.read_gain(x0)
+    z0 = controller.shape_vector(x0)
+    lower, upper = controller.shape_bounds()
+    f = lambda z: fastsim.cost(controller.shape_forms(z), tracks, z[-1])
+    build = lambda z: controller.shape_chromosome(z, gain0)
     rng = np.random.default_rng(seed)
     z, sigma = z0.copy(), 0.3
     best_official = (None, None)

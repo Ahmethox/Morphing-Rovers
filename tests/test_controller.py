@@ -7,6 +7,7 @@ import pytest
 import torch
 
 import controller
+import layout
 import esa_problem
 
 
@@ -49,3 +50,23 @@ def test_threshold_policy_morphs_only_when_slow(official, efficiency, should_mor
     mode_cmd, turn_cmd, _ = rover.Control(torch.rand(89, 89), state, rover.latent_state)
     assert (float(mode_cmd[0]) > 0) == should_morph
     assert float(turn_cmd[0]) * official.MAX_DA == pytest.approx(min(0.3 * np.pi, np.pi / 4), abs=1e-5)
+
+
+def test_shape_vector_round_trip():
+    rng = np.random.default_rng(3)
+    lower, upper = controller.shape_bounds()
+    z = np.clip(rng.normal(0, 5, controller.SHAPE_GENES), lower, upper)
+    z[-1] = 0.37
+    x = controller.shape_chromosome(z, gain=6.5)
+    assert np.allclose(controller.shape_vector(x), z)
+    assert controller.read_theta(x) == pytest.approx(0.37)
+    assert controller.read_gain(x) == pytest.approx(6.5)
+    assert controller.shape_forms(z).shape == (4, 11, 11)
+
+
+def test_shape_bounds_match_the_official_mask_bounds():
+    lower, upper = controller.shape_bounds()
+    assert len(lower) == controller.SHAPE_GENES == 485
+    assert (lower[-1], upper[-1]) == (0.0, 1.0)
+    assert all(lower[c] == 1e-16 for c in layout.MASK_CENTRES)
+    assert np.sum(lower[:-1] == -100.0) == 484 - 4 and np.all(upper[:-1] == 100.0)

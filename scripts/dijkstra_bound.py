@@ -1,9 +1,6 @@
 """Dijkstra lower bound vs straight line (free morphing) on one scenario per map."""
 import sys, time, json
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import esa_problem, layout, pathplan
 from evaluate import scenario_positions

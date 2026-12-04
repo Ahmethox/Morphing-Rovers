@@ -68,23 +68,21 @@ class Evaluator:
 
     def scores(self, x, scenarios=ALL_SCENARIOS) -> list[float]:
         self.simulations += len(scenarios)
-        jobs = [(np.asarray(x, dtype=float), m, s) for m, s in scenarios]
+        return self._map(_job, [(np.asarray(x, dtype=float), m, s) for m, s in scenarios])
+
+    def _map(self, fn, jobs: list) -> list:
+        """fn over the jobs, in the worker pool (started on first use) unless there is only one."""
         if self.workers <= 1 or len(jobs) == 1:
-            return [_job(j) for j in jobs]
+            return [fn(j) for j in jobs]
         if self._pool is None:
             self._pool = ProcessPoolExecutor(self.workers, initializer=_load)
-        return list(self._pool.map(_job, jobs))
+        return list(self._pool.map(fn, jobs))
 
     def rollout_tracks(self, x, scenarios=ALL_SCENARIOS, res: float = 0.25) -> list:
         """fastsim tracks along the paths the official rover with chromosome x drives, one per scenario,
         built in parallel (one official rollout + the terrain patches per scenario)."""
         self.simulations += len(scenarios)
-        jobs = [(np.asarray(x, dtype=float), m, s, res) for m, s in scenarios]
-        if self.workers <= 1 or len(jobs) == 1:
-            return [_track_job(j) for j in jobs]
-        if self._pool is None:
-            self._pool = ProcessPoolExecutor(self.workers, initializer=_load)
-        return list(self._pool.map(_track_job, jobs))
+        return self._map(_track_job, [(np.asarray(x, dtype=float), m, s, res) for m, s in scenarios])
 
     def __call__(self, x, scenarios=ALL_SCENARIOS) -> float:
         return float(np.mean(self.scores(x, scenarios)))

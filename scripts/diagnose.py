@@ -1,9 +1,6 @@
 """Where is the time lost? Compare the speed the rover had with the speed its best form would have had."""
 import sys
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import importlib, numpy as np, torch
 import controller, esa_problem, masks
 udp = esa_problem.load_udp("morphing-rovers")

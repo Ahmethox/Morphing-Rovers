@@ -3,10 +3,7 @@
 usage: python scripts/optimise_masks_fastsim.py <method: es|ga|rs> <evaluations> <seed>
 """
 import sys, time, pickle, json
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, esa_problem, fastsim, optimizers
 from evaluate import Evaluator
@@ -16,10 +13,8 @@ if __name__ == "__main__":
     tracks = pickle.load(open("results/tracks.pkl", "rb"))
     forms0 = np.load("results/refined_forms.npy")
     z0 = np.append(forms0.reshape(-1), 0.35)                  # genes: 484 mask values + theta
-    lower = np.full(485, -100.0); upper = np.full(485, 100.0)
-    lower[[60 + 121 * i for i in range(4)]] = 1e-16          # mask centres
-    lower[-1], upper[-1] = 0.0, 1.0                           # theta in [0, 1]
-    f = lambda z: fastsim.cost(z[:484].reshape(4, 11, 11), tracks, z[-1])
+    lower, upper = controller.shape_bounds()                  # mask bounds, theta in [0, 1]
+    f = lambda z: fastsim.cost(controller.shape_forms(z), tracks, z[-1])
     rng = np.random.default_rng(seed)
     t = time.time()
     if method == "es":
@@ -32,5 +27,5 @@ if __name__ == "__main__":
     np.save(f"results/fast_{method}_{seed}.npy", z)
     np.save(f"results/fast_{method}_{seed}_history.npy", np.array(hist))
     with Evaluator() as ev:
-        s = ev.scores(controller.steering_chromosome(forms=z[:484].reshape(4, 11, 11), theta=float(z[-1])))
+        s = ev.scores(controller.shape_chromosome(z))
         print(f"official fitness (threshold controller) = {np.mean(s):.4f}")

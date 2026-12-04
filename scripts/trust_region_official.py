@@ -8,30 +8,23 @@ usage: python scripts/trust_region_official.py <start .npy> <seconds> <out .npy>
 """
 import sys, time
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import json
 import numpy as np
-import controller, fastsim, layout, trustregion
+import controller, fastsim, trustregion
 from evaluate import Evaluator
 
 if __name__ == "__main__":
     x0, seconds, out = np.load(sys.argv[1]), float(sys.argv[2]), sys.argv[3]
     seed = int(sys.argv[4]) if len(sys.argv) > 4 else 0
     radius = float(sys.argv[5]) if len(sys.argv) > 5 else 0.05
-    gain0 = float(layout.get_block(x0, "w_out")[1, 0])
-    theta0 = float(layout.get_block(x0, "b_out")[0] / controller.SWITCH_GAIN)
-    z0 = np.append(layout.masks(x0).reshape(-1), theta0)
-
-    lower, upper = np.full(485, -100.0), np.full(485, 100.0)
-    lower[layout.MASK_CENTRES] = 1e-16
-    lower[-1], upper[-1] = 0.0, 1.0
+    gain0 = controller.read_gain(x0)
+    z0 = controller.shape_vector(x0)
+    lower, upper = controller.shape_bounds()
     scale = np.abs(z0) + 0.1                 # relative steps for the mask genes
     scale[-1] = 0.2                          # theta lives in [0, 1]
 
-    def build(z):
-        return controller.steering_chromosome(forms=z[:484].reshape(4, 11, 11), gain=gain0, theta=float(z[-1]))
+    build = lambda z: controller.shape_chromosome(z, gain0)
 
     t0 = time.time()
     with Evaluator() as ev:
@@ -47,7 +40,7 @@ if __name__ == "__main__":
 
         def make_model(z):
             tracks = ev.rollout_tracks(build(z))
-            return lambda w: fastsim.cost(w[:484].reshape(4, 11, 11), tracks, float(w[-1]))
+            return lambda w: fastsim.cost(controller.shape_forms(w), tracks, float(w[-1]))
 
         log = lambda s: print(f"t={time.time() - t0:6.0f}s  {s}", flush=True)
         z, fz, hist = trustregion.trust_region(true_f, make_model, z0, lower, upper, scale,

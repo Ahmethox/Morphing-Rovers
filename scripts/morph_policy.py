@@ -3,10 +3,7 @@
 usage: python scripts/morph_policy.py <evaluations> <feature seed> [conv_scale] [smooth 0/1]
 """
 import sys, time, pickle
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np, torch
 import esa_problem, layout, masks, morphpolicy, optimizers
 from evaluate import Evaluator

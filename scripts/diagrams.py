@@ -1,9 +1,7 @@
 """Diagrams of our own algorithms -> docs/img/diag_*.png and docs/img/diagrams.md (Mermaid)."""
 import sys
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 from vsi.diagrams import Diagram, Node
 
 DIAGRAMS = {

@@ -119,17 +119,15 @@ def _fastsim_search(method, udp, budget_seconds, meter, rng):
     T = tracks(udp)
     forms0 = _kmeans_forms(udp, min(10.0, budget_seconds / 4), meter, rng)
     z0 = np.append(forms0.reshape(-1), 0.35)
-    lower, upper = np.full(485, -100.0), np.full(485, 100.0)
-    lower[[c for c in layout.MASK_CENTRES]] = 1e-16
-    lower[-1], upper[-1] = 0.0, 1.0
-    f = lambda z: fastsim.cost(z[:484].reshape(4, 11, 11), T, z[-1])
+    lower, upper = controller.shape_bounds()
+    f = lambda z: fastsim.cost(controller.shape_forms(z), T, z[-1])
     g = _np_rng(rng)
     seconds = budget_seconds * 0.75
     if method == "es":
         z, _, _ = optimizers.one_plus_one_es(f, z0, lower, upper, 0.5, g, seconds=seconds, meter=meter)
     else:
         z, _, _ = optimizers.genetic_algorithm(f, z0, lower, upper, 1.0, g, seconds=seconds, meter=meter)
-    return [controller.steering_chromosome(forms=z[:484].reshape(4, 11, 11), theta=float(z[-1]))]
+    return [controller.shape_chromosome(z)]
 
 
 def es_fastsim(udp, budget_seconds, meter, rng):
@@ -152,7 +150,7 @@ def tune_official(udp, budget_seconds, meter, rng, start_forms=None, start_theta
     if start_forms is None:
         z = _fastsim_search("ga", udp, min(60.0, budget_seconds / 3), meter, rng)[0]
         start_forms = layout.masks(z).copy()
-        start_theta = float(layout.get_block(z, "b_out")[0] / controller.SWITCH_GAIN)
+        start_theta = controller.read_theta(z)
 
     def build(p):
         forms = start_forms * p[2:6, None, None]

@@ -3,10 +3,7 @@
 usage: python scripts/dagger.py <rounds> <epochs per round> [lr] [init scale]
 """
 import sys, json, time
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import torch
 import esa_problem, imitation

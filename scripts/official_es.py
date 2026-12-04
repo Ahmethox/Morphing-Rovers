@@ -7,10 +7,7 @@ usage: python scripts/official_es.py <start .npy> <seconds> <out .npy> [seed=7] 
 (a restart from an already tuned chromosome should use a new seed and a smaller sigma)
 """
 import sys, time, random
-from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, esa_problem, layout, morphpolicy, optimizers
 from evaluate import Evaluator
@@ -20,8 +17,8 @@ if __name__ == "__main__":
     seed = int(sys.argv[4]) if len(sys.argv) > 4 else 7
     sigma0 = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
     forms0 = layout.masks(x0).copy()
-    theta0 = float(layout.get_block(x0, "b_out")[0] / controller.SWITCH_GAIN)
-    gain0 = float(layout.get_block(x0, "w_out")[1, 0])
+    theta0 = controller.read_theta(x0)
+    gain0 = controller.read_gain(x0)
     w0 = layout.get_block(x0, "w_out")[0, 2:].copy()      # read-out weights of the start (0 for a plain start)
     base = morphpolicy.random_feature_chromosome(x0, seed=1, conv_scale=8.0, smooth=True)
 

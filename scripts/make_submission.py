@@ -4,9 +4,7 @@ usage: python scripts/make_submission.py <candidate .npy> [<candidate .npy> ...]
 """
 import sys, json
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import esa_problem, layout
 from vsi.esa import write_submission

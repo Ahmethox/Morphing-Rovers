@@ -68,3 +68,40 @@ def steering_chromosome(forms=None, gain: float = 4.0, mode_bias: float = 1.0,
         layout.get_block(x, "w_out")[0, WIRE_EFF] = -SWITCH_GAIN
         layout.get_block(x, "b_out")[0] = SWITCH_GAIN * theta              # out[0] = 10 (theta - eff)
     return x
+
+
+# --- the "masks + theta" search space (485 genes) shared by the fast-simulator and trust-region searches ----
+SHAPE_GENES = 4 * 11 * 11 + 1             # 484 mask values, then theta
+
+
+def read_theta(x) -> float:
+    """Morph threshold theta of a chromosome built by steering_chromosome (b_out[0] = SWITCH_GAIN * theta)."""
+    return float(layout.get_block(x, "b_out")[0] / SWITCH_GAIN)
+
+
+def read_gain(x) -> float:
+    """Steering gain of a chromosome built by steering_chromosome (weight of the angle wire into out[1])."""
+    return float(layout.get_block(x, "w_out")[1, WIRE])
+
+
+def shape_vector(x) -> np.ndarray:
+    """z = (484 mask values, theta) of a chromosome."""
+    return np.append(layout.masks(x).reshape(-1), read_theta(x))
+
+
+def shape_bounds() -> tuple[np.ndarray, np.ndarray]:
+    """Official mask bounds [-100, 100] (centre value > 0) and theta in [0, 1]."""
+    lower, upper = np.full(SHAPE_GENES, -100.0), np.full(SHAPE_GENES, 100.0)
+    lower[layout.MASK_CENTRES] = 1e-16
+    lower[-1], upper[-1] = 0.0, 1.0
+    return lower, upper
+
+
+def shape_forms(z) -> np.ndarray:
+    """The 4 masks (4, 11, 11) of a shape vector."""
+    return np.asarray(z[:SHAPE_GENES - 1]).reshape(4, 11, 11)
+
+
+def shape_chromosome(z, gain: float = 4.0) -> np.ndarray:
+    """Steering chromosome with the masks and theta of shape vector z."""
+    return steering_chromosome(forms=shape_forms(z), gain=gain, theta=float(z[-1]))

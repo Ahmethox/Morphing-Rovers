@@ -1,9 +1,7 @@
 """Can the network fit the oracle data at all? Offline training on the oracle rollouts only."""
 import sys, json, time
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import os; os.chdir(ROOT)
+import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np, torch
 import esa_problem, imitation
 torch.set_num_threads(8)
