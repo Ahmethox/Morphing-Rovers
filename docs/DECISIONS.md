@@ -306,21 +306,25 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Complexity:** one look-ahead replay O(k·L) set-up (prefix sums) + O(T) steps; the study takes ~8 s.
 
 ## Decision 15 — Comparing stochastic optimisers over seeds with an exact rank test
-- **What:** `scripts/compare_seeds.py` runs random search, (1+1)-ES and the GA 5 times each (seeds 0–4,
+- **What:** `scripts/compare_seeds.py` runs random search, (1+1)-ES and the GA 10 times each (seeds 0–9,
   2 000 fast-simulator evaluations, same start, in parallel) and compares the final costs with the exact
   two-sided Mann-Whitney U test in `src/stats.py` (tested on hand-computed cases).
 - **Why:** one run per method (README 4.2, first table) cannot tell a real difference from luck. The rank test
   needs no normality assumption, which matters for 5 values of a skewed quantity.
 - **How the test works:** U counts the pairs (a_i, b_j) with a_i < b_j. Under "no difference" every split of
-  the 10 pooled values into two groups of 5 is equally likely, so we enumerate all C(10, 5) = 252 splits and
-  report the share whose U is at least as extreme as the observed one. Time O(C(n+m, n)·n·m), space O(n+m).
-- **Result:** ES 2.1135 ± 0.0041, GA 2.1319 ± 0.0061, random search 2.1382 ± 0 (never improves);
-  p = 0.008 for every pair, the minimum possible with 5 + 5 runs (complete separation).
+  the pooled values into two groups is equally likely; p = share of splits whose U is at least as extreme as
+  the observed one. Brute force enumerates all C(n+m, n) splits (252 for 5 + 5, 184 756 for 10 + 10).
+  Without ties a dynamic programme gives the whole U distribution: take the largest pooled value — if it is
+  in the second sample it adds n pairs, otherwise none — so f(n,m)[u] = f(n−1,m)[u] + f(n,m−1)[u−n];
+  O(n²m²) time and space. Tested against the brute force on random samples.
+- **Result (10 runs):** ES 2.1139 ± 0.0037, GA 2.1320 ± 0.0052, random search 2.1382 ± 0 (never improves);
+  p = 1.1·10⁻⁵ for every pair, the minimum possible with 10 + 10 runs (complete separation). With 5 runs
+  the first experiment had already given p = 0.008, the minimum for 5 + 5.
 - **Step-size restarts** (`one_plus_one_es(..., restart_below=0.05)`): the convergence plot shows the ES
   stalling after ~500 evaluations because the 1/5 rule shrinks sigma. Resetting sigma to its initial value
   when it falls below 5 % of it escapes local minima on Rastrigin (test), but on our problem it is slightly
-  *worse*: 2.1207 ± 0.0051 vs 2.1135 ± 0.0041 (p = 0.056, not significant; still better than the GA,
-  p = 0.032). The stall is not a clean local minimum but a rough plateau, and the big steps after a reset
+  *worse*: 2.1196 ± 0.0049 vs 2.1139 ± 0.0037 (10 runs, p = 0.029; with 5 runs the same trend was not yet
+  significant, p = 0.056); still better than the GA (p = 0.0003). The stall is not a clean local minimum but a rough plateau, and the big steps after a reset
   land far from the good region. Kept as an option, not used.
 - **Alternatives:** Welch's t-test (assumes normal means — doubtful with 5 runs); more runs (each costs
   ~4 minutes of CPU per method).

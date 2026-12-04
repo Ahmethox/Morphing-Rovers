@@ -23,3 +23,25 @@ def test_identical_samples_give_p_one():
 def test_symmetric_in_the_two_samples():
     a, b = [0.3, 1.2, 0.8, 2.0], [1.5, 2.2, 0.9, 3.1]
     assert stats.mann_whitney_p(a, b) == pytest.approx(stats.mann_whitney_p(b, a))
+
+
+def test_u_distribution_counts_every_split():
+    from math import comb
+    for n, m in [(1, 1), (2, 3), (5, 5), (7, 4)]:
+        counts = stats.u_counts(n, m)
+        assert len(counts) == n * m + 1 and sum(counts) == comb(n + m, n)
+        assert counts == counts[::-1]                                   # U and nm - U are symmetric
+
+
+def test_dynamic_programme_equals_brute_force():
+    import numpy as np
+    rng = np.random.default_rng(0)
+    for n, m in [(3, 3), (4, 5), (5, 5), (6, 4)]:
+        for _ in range(5):
+            a, b = rng.normal(0, 1, n), rng.normal(0.7, 1, m)            # continuous: no ties
+            assert stats.mann_whitney_p_dp(a, b) == pytest.approx(stats._mann_whitney_p_enumerate(a, b))
+
+
+def test_ten_against_ten_complete_separation():
+    # 2 extreme splits out of C(20, 10) = 184 756: computed by the DP in milliseconds
+    assert stats.mann_whitney_p(list(range(10)), list(range(10, 20))) == pytest.approx(2 / 184756)

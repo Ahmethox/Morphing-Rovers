@@ -135,8 +135,19 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     mbi terrenin përpara, një funksion jolinear në një pamje që nuk rrotullohet me roverin. E testuam: rregullat
     që një lexim linear mund t'i realizojë nuk fitojnë asgjë (2.13–2.16). Kjo mbetet punë për të ardhmen.
 12. **Si e dini që (1+1)-ES është më i mirë se GA dhe se kërkimi i rastësishëm, dhe jo thjesht me fat?**
-    E ekzekutuam secilën metodë 5 herë me seed të ndryshëm (Vendimi 15). ES: 2.1135 ± 0.0041, GA: 2.1319 ± 0.0061,
+    E ekzekutuam secilën metodë 10 herë me seed të ndryshëm (Vendimi 15). ES: 2.1139 ± 0.0037, GA: 2.1320 ± 0.0052,
     kërkimi i rastësishëm 2.1382 (nuk përmirësohet kurrë). Testi Mann-Whitney (me renditje, pa supozuar
-    shpërndarje normale) jep p = 0.008 për çdo çift. Kjo është vlera më e vogël e mundshme me 5 + 5 ekzekutime,
-    pra në çdo ekzekutim ES < GA < random. Testin e kemi shkruar vetë: provojmë të gjitha 252 ndarjet e mundshme
+    shpërndarje normale) jep p = 1.1·10⁻⁵ për çdo çift. Kjo është vlera më e vogël e mundshme me 10 + 10
+    ekzekutime, pra në çdo ekzekutim ES < GA < random. Shpërndarjen e saktë të U-së e llogarisim me programim
+    dinamik (rekurenca mbi vlerën më të madhe), jo duke provuar 184 756 ndarje. Testin e kemi shkruar vetë: provojmë të gjitha 252 ndarjet e mundshme
     të 10 vlerave në dy grupe dhe shohim sa shpesh del një ndryshim të paktën aq i madh sa ai i vëzhguar.
+13. **ES-ja juaj ndalet pas ~500 vlerësimeve. Pse nuk e rinisni hapin σ?**
+    E provuam: kur σ bie nën 5 % të vlerës fillestare e rikthejmë (restart). Në funksionin test Rastrigin
+    kjo e nxjerr ES-in nga minimumet lokale (mesatarja 44.8 → 34.4). Në problemin tonë ishte pak më keq
+    (2.1196 kundrejt 2.1139, p = 0.029 me 10 ekzekutime): peizazhi është "i ashpër" dhe hapat e mëdhenj pas rinisjes
+    largohen nga zona e mirë. Ruajtëm opsionin, por nuk e përdorim.
+14. **Si e përshpejtuat simulatorin e shpejtë?**
+    Duke matur ku shkon koha: 95 % ishte te funksioni i shpejtësisë, që në çdo vlerësim normalizonte rreth
+    50 000 copa terreni, edhe pse terreni nuk ndryshon kurrë, vetëm format. E ndamë llogaritjen në pjesën
+    që varet vetëm nga terreni (llogaritet një herë dhe ruhet) dhe pjesën që varet nga format (prodhimet
+    skalare). Rezultati: 81 ms → 30 ms për vlerësim, me numra identikë (e verifikon një test).

@@ -51,7 +51,7 @@ if __name__ == "__main__":
     for m, v in final.items():
         print(f"{m:15s} {v.mean():8.4f} {v.std(ddof=1):8.4f} {v.min():8.4f} {v.max():8.4f}")
     for a, b in itertools.combinations(METHODS, 2):
-        print(f"Mann-Whitney {a} vs {b}: p = {mann_whitney_p(final[a], final[b]):.3f}")
+        print(f"Mann-Whitney {a} vs {b}: p = {mann_whitney_p(final[a], final[b]):.2g}")
 
     import matplotlib
     matplotlib.use("Agg")

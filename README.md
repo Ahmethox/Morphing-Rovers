@@ -242,22 +242,24 @@ Decision 11), so the final tuning always uses all 30 scenarios.
 | (1+1)-ES | **2.108** | 2.177 |
 | genetic algorithm | 2.133 | **2.167** |
 
-**Over several seeds** (`scripts/compare_seeds.py`: 5 runs per method, 2 000 evaluations each, same start):
+**Over several seeds** (`scripts/compare_seeds.py`: 10 runs per method, 2 000 evaluations each, same start):
 
 | method | final fast cost, mean ± std | best | worst |
 |---|---|---|---|
 | random search | 2.1382 ± 0.0000 | 2.1382 | 2.1382 |
-| (1+1)-ES | **2.1135 ± 0.0041** | 2.1075 | 2.1183 |
-| (1+1)-ES with step-size restarts | 2.1207 ± 0.0051 | 2.1130 | 2.1255 |
-| genetic algorithm | 2.1319 ± 0.0061 | 2.1214 | 2.1369 |
+| (1+1)-ES | **2.1139 ± 0.0037** | 2.1075 | 2.1205 |
+| (1+1)-ES with step-size restarts | 2.1196 ± 0.0049 | 2.1130 | 2.1255 |
+| genetic algorithm | 2.1320 ± 0.0052 | 2.1214 | 2.1376 |
 
-The exact Mann-Whitney rank test (`src/stats.py`) gives p = 0.008 for every pair of ES, GA and random
-search — the smallest p-value possible with 5 + 5 runs: the ranking ES < GA < random search holds in every
-single run. Random search never
+The exact Mann-Whitney rank test (`src/stats.py`; the exact U distribution comes from a dynamic programme,
+so 10 + 10 runs need no enumeration of the 184 756 splits) gives p = 1.1·10⁻⁵ for every pair of ES, GA and
+random search — the smallest p-value possible with 10 + 10 runs: the ranking ES < GA < random search holds in
+every single run. Random search never
 improves on the start (in 485 dimensions a random box sample is almost never better); the ES gains most in
 its first ~500 evaluations, after which the 1/5 rule has shrunk its step size and it stagnates. Resetting the
 step size when it gets too small (`restart_below = 0.05`) helps on the Rastrigin test function, but *not*
-here (2.1207 vs 2.1135, p = 0.056; ES with restarts still beats the GA, p = 0.032): on this rough landscape
+here: it is significantly *worse* than the plain ES (2.1196 vs 2.1139, p = 0.029), though still better
+than the GA (p = 0.0003): on this rough landscape
 the large steps after a restart mostly waste evaluations far from the good point.
 
 ![seeds](docs/img/compare_seeds.png)
@@ -441,11 +443,11 @@ contains.
 | `src/pathplan.py` | Dijkstra lower bound for steering |
 | `src/imitation.py` | DAgger imitation of the Dijkstra oracle (experiment) |
 | `src/morphpolicy.py` | random-feature morph policy (experiment) |
-| `src/stats.py` | exact Mann-Whitney rank test for comparing optimisers over seeds |
+| `src/stats.py` | exact Mann-Whitney rank test (DP for the U distribution) for comparing optimisers |
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 122 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
+| `tests/` | 125 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -469,7 +471,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
 | 14 look-ahead morphing | `lookahead_study.py`, `lookahead_information.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
-| 4.2 seeds comparison | `compare_seeds.py [evals] [runs]` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
+| 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
