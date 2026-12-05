@@ -284,6 +284,14 @@ no effect (its weights stayed at |w|₁ = 0.01); the last 0.001 came from θ, th
 
 ![ablation](docs/img/ablation.png)
 
+**Sensitivity** (`scripts/sensitivity.py`): the official fitness along one parameter, all others as
+submitted. θ has a real valley (≈ 2.145 for θ ∈ [0.333, 0.353]); the gain has none: a 2 % change already
+gives 2.172, and the whole line jumps between 2.159 and 2.195. The submitted point is a narrow pit that the
+ES *selected* from hundreds of evaluations. Its score is exact (fixed scenarios, deterministic simulation),
+but a typical point of the same structure scores about 2.15–2.18.
+
+![sensitivity](docs/img/sensitivity.png)
+
 Training on a subset of 6 scenarios over-fits (subset 2.248 → 2.213, the other 24 get worse 2.147 → 2.162;
 Decision 11), so the final tuning always uses all 30 scenarios.
 
@@ -500,7 +508,8 @@ What the numbers above do **not** show, and why:
    surrogate*, from one start point and one budget (2 000 evaluations).
 3. **No train/test split for the submission.** The competition scores the same 30 fixed scenarios that we
    tuned on, so 2.139 is the value of the official objective, not an estimate of performance on unseen maps.
-   Where we did tune on a subset, the other scenarios got worse (conclusion 5).
+   Where we did tune on a subset, the other scenarios got worse (conclusion 5), and the submitted point is a
+   narrow pit: a 2 % change of the steering gain costs 0.03 (sensitivity lines in 4.1, Decision 17).
 4. **Small samples in the analysis.** The roughness statement (Decision 13) rests on 18 random directions per
    point, the seed comparison on 10 runs per method; the exact tests make the p-values valid for those
    samples, but the effect sizes come with the uncertainty of small samples.
@@ -533,7 +542,7 @@ What the numbers above do **not** show, and why:
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 147 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 150 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -557,7 +566,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
 | 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
-| 17 ablation | `ablation.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation.csv`, `docs/img/ablation.png` |
+| 17 ablation, sensitivity | `ablation.py`, `sensitivity.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation.csv`, `docs/img/ablation.png`, `docs/img/sensitivity.png` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |

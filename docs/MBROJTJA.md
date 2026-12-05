@@ -172,3 +172,10 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     *koha* e ndërrimit. Gjetëm edhe diçka të ndershme për ta thënë: lexuesi me veçori të rastësishme
     (Vendimi 9), edhe pse ishte pjesë e kërkimit final, nuk ka asnjë efekt (pesha |w|₁ = 0.01, rezultati
     identik pa të). Përmirësimi i fundit erdhi nga θ, fitimi dhe shkallët e maskave.
+18. **A është 2.139 një rezultat i qëndrueshëm?**
+    Është i saktë: 30 skenarët janë fiks dhe simulimi është determinist, kështu që kushdo që e ekzekuton merr
+    2.139263. Por nuk është i "gjerë": e matëm duke lëvizur një parametër në kohë (`scripts/sensitivity.py`).
+    Për θ ka një luginë të vërtetë (≈ 2.145 rreth vlerës sonë), por për fitimin e drejtimit një ndryshim prej
+    vetëm 2 % jep 2.172. Pra ES-ja zgjodhi një "gropë" të ngushtë mes qindra vlerësimeve të zhurmshme. Kjo
+    është arsyeja pse nuk pretendojmë që zgjidhja do të jepte 2.139 në harta të tjera, dhe pse asnjë model
+    lokal nuk mund ta përmirësonte më: çdo hap në çdo drejtim del nga gropa.

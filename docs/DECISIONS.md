@@ -382,6 +382,18 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Sensitivity:** changing θ by only 0.007 costs 0.009, and halving or doubling the gain costs 0.04–0.07:
   the tuned values sit in a narrow valley, in line with the roughness measured in Decision 13.
 - **Complexity:** V variants × one official evaluation, O(V · S · T · c), here V = 9.
+- **Sensitivity lines** (`scripts/sensitivity.py`, 2 × 21 official evaluations, `docs/img/sensitivity.png`):
+  the official fitness along θ (tuned ± 0.05) and along the gain (tuned × 0.8 … 1.2), all else as submitted.
+  - *θ* has a real valley: 2.145–2.150 for θ ∈ [0.333, 0.353], rising to 2.16 at both ends; the submitted
+    θ = 0.343 is its lowest point (2.1393), the neighbours 0.005 away give 2.145 and 2.147.
+  - *gain* has **no** valley: the curve jumps between 2.159 and 2.195 (median step 0.0105), and the submitted
+    gain is an isolated pit: one grid step (±0.08, 2 %) on either side already gives 2.172–2.173.
+  - **Meaning:** the score 2.139 is exact (the 30 scenarios are fixed and the simulation is deterministic),
+    but it sits in a very narrow pit that the ES *selected* out of hundreds of noisy evaluations. A
+    "typical" point of the same structure scores about 2.15–2.18. This is the selection effect of Decision 13
+    seen directly, and the reason why we do not claim the solution would keep 2.139 on other scenarios
+    (README, section 6). It also explains why no local model could improve it: one step in any direction
+    leaves the pit.
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):
