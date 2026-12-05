@@ -31,6 +31,7 @@ import numpy as np
 import torch
 
 import layout
+import optimizers
 from evaluate import ALL_SCENARIOS, scenario_positions
 
 EPS_C = 0.03 ** 2          # same constant as the official velocity function
@@ -139,25 +140,18 @@ def refine_es(forms: np.ndarray, patches: np.ndarray, iterations: int = 2000, si
         child = parent + sigma * N(0, I);  keep the child if it is not worse;
         sigma grows (x1.5^(1/4)) after a success and shrinks (x1.5^(-1/16)) after a failure,
         so that about 1 in 5 mutations succeeds (Rechenberg's rule).
+    The loop itself is optimizers.one_plus_one_es (same random numbers, same results as the hand-written
+    loop this function had before); here we only flatten the masks and set the official mask bounds.
     Time O(iterations * k * N * 121), space O(k * N).
     """
-    rng = np.random.default_rng(seed)
-    best = forms.copy()
-    best_cost = surrogate_cost(best, patches)
-    history = [best_cost]
-    up, down = 1.5 ** 0.25, 1.5 ** (-1 / 16)
-    for _ in range(iterations):
-        if meter is not None:
-            meter.count()
-        child = best + sigma * rng.standard_normal(best.shape)
-        child = layout.clip_masks(child)
-        cost = surrogate_cost(child, patches)
-        if cost <= best_cost:
-            best, best_cost, sigma = child, cost, sigma * up
-        else:
-            sigma *= down
-        history.append(best_cost)
-    return best, history
+    lower = np.full(forms.shape, -layout.MASK_BOUND)
+    lower[..., 5, 5] = layout.CENTRE_MIN
+    upper = np.full(forms.shape, layout.MASK_BOUND)
+    cost = lambda z: surrogate_cost(z.reshape(forms.shape), patches)
+    best, _, history = optimizers.one_plus_one_es(cost, forms.reshape(-1), lower.reshape(-1), upper.reshape(-1),
+                                                  sigma, np.random.default_rng(seed),
+                                                  evaluations=iterations + 1, meter=meter)
+    return best.reshape(forms.shape), history
 
 
 def best_of_restarts(patches: np.ndarray, restarts: int = 10, k: int = 4, meter=None):

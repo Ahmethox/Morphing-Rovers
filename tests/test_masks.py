@@ -7,6 +7,7 @@ import pytest
 import torch
 
 import esa_problem
+import layout
 import masks
 
 
@@ -46,3 +47,24 @@ def test_kmeans_beats_its_seed_and_refinement_never_gets_worse():
     refined, hist = masks.refine_es(forms, patches, iterations=50)
     assert all(b <= a for a, b in zip(hist, hist[1:]))
     assert np.all(refined[:, 5, 5] >= 1e-16) and np.all(np.abs(refined) <= 100)
+
+
+def test_refine_es_equals_the_plain_one_fifth_rule_loop():
+    """refine_es runs on optimizers.one_plus_one_es; it must give exactly what the plain loop gives."""
+    rng = np.random.default_rng(5)
+    patches, forms = rng.normal(1, 3, (200, 11, 11)), rng.normal(1, 3, (4, 11, 11))
+    # reference: the hand-written (1+1)-ES loop refine_es used before the refactor
+    r = np.random.default_rng(7)
+    best, best_cost, sigma = forms.copy(), masks.surrogate_cost(forms, patches), 0.5
+    history = [best_cost]
+    for _ in range(300):
+        child = layout.clip_masks(best + sigma * r.standard_normal(best.shape))
+        cost = masks.surrogate_cost(child, patches)
+        if cost <= best_cost:
+            best, best_cost, sigma = child, cost, sigma * 1.5 ** 0.25
+        else:
+            sigma *= 1.5 ** (-1 / 16)
+        history.append(best_cost)
+    refined, hist = masks.refine_es(forms, patches, iterations=300, sigma=0.5, seed=7)
+    assert np.array_equal(refined, best)
+    assert np.allclose(hist, history)

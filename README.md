@@ -592,7 +592,7 @@ What the numbers above do **not** show, and why:
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 157 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 158 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 

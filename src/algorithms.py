@@ -18,6 +18,7 @@ only pay for the search itself.
 from __future__ import annotations
 
 import pickle
+import time
 from pathlib import Path
 
 import numpy as np
@@ -69,16 +70,10 @@ def random_search(udp, budget_seconds, meter, rng):
     """
     lower, upper = map(np.array, udp.get_bounds())
     g = _np_rng(rng)
-    start = layout.INDEX["hyper"][0]
-
-    def sample():
-        x = g.uniform(lower, upper)
-        x[start:] = np.round(x[start:])
-        return x
+    sample = lambda: layout.clip_to_bounds(g.uniform(lower, upper), lower, upper)   # rounds the integer genes
 
     best, best_f = None, float("inf")
     with Evaluator() as ev:
-        import time
         end = time.time() + budget_seconds
         while best is None or time.time() < end:
             x = sample()
