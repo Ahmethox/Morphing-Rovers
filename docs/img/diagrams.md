@@ -192,3 +192,101 @@ flowchart TD
 ```
 
 ![mann_whitney_dp](diag_mann_whitney_dp.png)
+
+## fastsim
+
+```mermaid
+```mermaid
+flowchart TD
+    s[("Track: terrain patch at<br/>every pixel (built once)")]
+    v["Speed of the current form<br/>at round(pos)"]
+    q{"Cooldown 0 and<br/>last speed < theta?"}
+    m["Morph to the best form<br/>here; cooldown = 9"]
+    p["pos = pos + 11 v;<br/>cooldown - 1"]
+    g{"Within 6 px of<br/>the sample?"}
+    r(["Score: steps / T_min<br/>(or penalty after 500)"])
+    s --> v
+    v --> q
+    q -->|yes| m
+    q -->|no| p
+    m --> p
+    p --> g
+    g -->|no| v
+    g -->|yes| r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class v,m,p box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class r round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class q,g diamond
+    classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
+    class s data
+```
+```
+
+![fastsim](diag_fastsim.png)
+
+## es_one_fifth
+
+```mermaid
+```mermaid
+flowchart TD
+    s(["Parent x, step sigma"])
+    y["Child y = clip(x + sigma N(0, I))"]
+    e["Evaluate f(y)"]
+    q{"f(y) <= f(x)?"}
+    a["x = y;<br/>sigma = sigma * 1.5^(1/4)"]
+    h["sigma = sigma * 1.5^(-1/16)"]
+    b{"Budget left?"}
+    r(["Best x and history"])
+    s --> y
+    y --> e
+    e --> q
+    q -->|yes| a
+    q -->|no| h
+    a --> b
+    h --> b
+    b -->|yes| y
+    b -->|no| r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class y,e,a,h box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class s,r round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class q,b diamond
+```
+```
+
+![es_one_fifth](diag_es_one_fifth.png)
+
+## dijkstra_bound
+
+```mermaid
+```mermaid
+flowchart TD
+    s[("Grid nodes every 8 px<br/>in a corridor around the line")]
+    w["Edge cost = length /<br/>(11 x best form speed)"]
+    h["Heap: start with<br/>distance 0"]
+    p["Pop the node u with<br/>the smallest distance"]
+    g{"u = goal?"}
+    x["Relax the 8 neighbours<br/>of u, push improvements"]
+    r(["Shortest time =<br/>lower bound for steering"])
+    s --> w
+    w --> h
+    h --> p
+    p --> g
+    g -->|no| x
+    x --> p
+    g -->|yes| r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class w,h,p,x box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class r round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class g diamond
+    classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
+    class s data
+```
+```
+
+![dijkstra_bound](diag_dijkstra_bound.png)

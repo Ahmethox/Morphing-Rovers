@@ -142,6 +142,8 @@ Pre-computing the tracks costs $O(L)$ view extractions once; one evaluation cost
 and unit patches) is computed once per track and cached (`Track.velocities`), leaving only the k × N dot
 products per evaluation.
 
+![fast simulator](docs/img/diag_fastsim.png)
+
 #### 3.5 (1+1) Evolution Strategy with the 1/5 rule — `optimizers.one_plus_one_es`
 ```
 x ← x0; σ ← σ0
@@ -151,6 +153,8 @@ while budget left:
     else:           σ ← σ · 1.5^(−1/16)
 ```
 Time $O(E \cdot (n + \text{cost}(f)))$, space $O(n)$.
+
+![(1+1)-ES](docs/img/diag_es_one_fifth.png)
 
 #### 3.6 Genetic algorithm — `optimizers.genetic_algorithm`
 ```
@@ -182,6 +186,8 @@ while heap: (d, u) ← pop min; skip if done; mark done; stop at goal
     for each neighbour w: if d + cost(u, w) < dist[w]: dist[w] ← d + cost(u, w); push (dist[w], w)
 ```
 Time O(V) view extractions + O((V + E) log V) for Dijkstra (E = 8V), space O(V).
+
+![Dijkstra bound](docs/img/diag_dijkstra_bound.png)
 
 #### 3.9 Dynamic programme for the morph timing — `fastsim.optimal_schedule_steps`
 ```

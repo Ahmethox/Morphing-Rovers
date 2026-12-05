@@ -61,6 +61,37 @@ DIAGRAMS = {
         Node("d", "f(n,m)[u] = f(n-1,m)[u]\n+ f(n,m-1)[u-n] (memoised)"),
         Node("p", "p = share of splits with\n|U - nm/2| >= observed", "round")],
         [("s", "u", ""), ("u", "t", ""), ("t", "e", "yes"), ("t", "d", "no"), ("e", "p", ""), ("d", "p", "")]),
+    "fastsim": Diagram("Fast 1-D simulator (one track)", [
+        Node("s", "Track: terrain patch at\nevery pixel (built once)", "data"),
+        Node("v", "Speed of the current form\nat round(pos)"),
+        Node("q", "Cooldown 0 and\nlast speed < theta?", "diamond"),
+        Node("m", "Morph to the best form\nhere; cooldown = 9"),
+        Node("p", "pos = pos + 11 v;\ncooldown - 1"),
+        Node("g", "Within 6 px of\nthe sample?", "diamond"),
+        Node("r", "Score: steps / T_min\n(or penalty after 500)", "round")],
+        [("s", "v", ""), ("v", "q", ""), ("q", "m", "yes"), ("q", "p", "no"), ("m", "p", ""),
+         ("p", "g", ""), ("g", "v", "no"), ("g", "r", "yes")]),
+    "es_one_fifth": Diagram("(1+1)-ES with the 1/5 success rule", [
+        Node("s", "Parent x, step sigma", "round"),
+        Node("y", "Child y = clip(x + sigma N(0, I))"),
+        Node("e", "Evaluate f(y)"),
+        Node("q", "f(y) <= f(x)?", "diamond"),
+        Node("a", "x = y;\nsigma = sigma * 1.5^(1/4)"),
+        Node("h", "sigma = sigma * 1.5^(-1/16)"),
+        Node("b", "Budget left?", "diamond"),
+        Node("r", "Best x and history", "round")],
+        [("s", "y", ""), ("y", "e", ""), ("e", "q", ""), ("q", "a", "yes"), ("q", "h", "no"),
+         ("a", "b", ""), ("h", "b", ""), ("b", "y", "yes"), ("b", "r", "no")]),
+    "dijkstra_bound": Diagram("Dijkstra lower bound for steering", [
+        Node("s", "Grid nodes every 8 px\nin a corridor around the line", "data"),
+        Node("w", "Edge cost = length /\n(11 x best form speed)"),
+        Node("h", "Heap: start with\ndistance 0"),
+        Node("p", "Pop the node u with\nthe smallest distance"),
+        Node("g", "u = goal?", "diamond"),
+        Node("x", "Relax the 8 neighbours\nof u, push improvements"),
+        Node("r", "Shortest time =\nlower bound for steering", "round")],
+        [("s", "w", ""), ("w", "h", ""), ("h", "p", ""), ("p", "g", ""), ("g", "x", "no"), ("x", "p", ""),
+         ("g", "r", "yes")]),
 }
 
 if __name__ == "__main__":
