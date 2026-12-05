@@ -184,3 +184,6 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     vetëm 2 % jep 2.172. Pra ES-ja zgjodhi një "gropë" të ngushtë mes qindra vlerësimeve të zhurmshme. Kjo
     është arsyeja pse nuk pretendojmë që zgjidhja do të jepte 2.139 në harta të tjera, dhe pse asnjë model
     lokal nuk mund ta përmirësonte më: çdo hap në çdo drejtim del nga gropa.
+    *A ishte thjesht fat?* Jo vetëm: 60 pika të rastësishme përreth japin 2.178 ± 0.008. Sipas statistikës së
+    renditjes, më e mira nga 750 tërheqje të pavarura do të ishte rreth 2.154, ndërsa ne kemi 2.139 (5 σ nën
+    mesataren). Pra ES-ja ndoqi strukturë të vërtetë (luginën e θ), jo vetëm fatin.

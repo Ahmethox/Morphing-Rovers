@@ -397,9 +397,9 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   - *gain* has **no** valley: the curve jumps between 2.159 and 2.195 (median step 0.0105), and the submitted
     gain is an isolated pit: one grid step (±0.08, 2 %) on either side already gives 2.172–2.173.
   - **Meaning:** the score 2.139 is exact (the 30 scenarios are fixed and the simulation is deterministic),
-    but it sits in a very narrow pit that the ES *selected* out of hundreds of noisy evaluations. A
-    "typical" point of the same structure scores about 2.15–2.18. This is the selection effect of Decision 13
-    seen directly, and the reason why we do not claim the solution would keep 2.139 on other scenarios
+    but it sits in a very narrow pit that the ES found among hundreds of noisy evaluations. A
+    "typical" point of the same structure scores about 2.15–2.18. This is the roughness of Decision 13
+    seen directly (how much of it is luck is measured below), and the reason why we do not claim the solution would keep 2.139 on other scenarios
     (README, section 6). It also explains why no local model could improve it: one step in any direction
     leaves the pit.
   - *How wide is the pit?* `sensitivity.py --fine`: the gain ± 0.08 in steps of 0.01 (17 official
@@ -419,6 +419,16 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
     Only the scale of form 0 shows a trend (smaller is clearly worse: 2.18–2.19 below 0.98); the other three
     lines are flat noise between 2.15 and 2.18. So the submitted point is a pit in all six tuned directions,
     and the value a randomly chosen nearby point would get is about 2.16–2.17.
+  - *How lucky is 2.139?* (`scripts/selection_effect.py`.) 60 random points around the submission, all six
+    tuned parameters perturbed at once (θ ± 0.01, gain ± 0.04, every scale × 0.98…1.02), score
+    2.178 ± 0.008 (best 2.162, none ≤ 2.139). If a search only drew independent tickets from this
+    distribution, the expected best of n draws would be μ + σ · E[min of n standard normals] (order
+    statistics, estimated by Monte Carlo): 2.159 for n = 100 and 2.154 for n = 750, the number of official
+    evaluations of Decisions 5 and 10 together. The submission is 0.014 lower, 5 σ below the mean. So the
+    *selection effect alone does not explain it*: the official ES followed structure that random draws do not
+    see (the θ valley, correlations between the parameters), or the lower tail is much heavier than normal.
+    This corrects the simpler reading of the sensitivity lines above: the pit is narrow, but finding it was
+    the search's work, not only luck among many tickets.
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):
