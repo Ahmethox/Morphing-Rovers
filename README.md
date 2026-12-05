@@ -101,6 +101,8 @@ return best
 ```
 Time $O(E \cdot S \cdot T \cdot c)$, space $O(n)$.
 
+![random search](docs/img/diag_random_search.png)
+
 #### 3.2 Hand-designed steering controller — `controller.steering_chromosome`
 ```
 x ← zeros; all activations ← Hard-Tanh (identity on [-1, 1])
@@ -110,6 +112,8 @@ threshold: wire efficiency the same way; W_out[0, 1] ← -10; b_out[0] ← 10·�
 ```
 Result: $\omega = \mathrm{clip}(\text{angle error}, \pm\pi/4)$, a proportional controller.
 Time $O(n)$ to build, no search.
+
+![controller](docs/img/diag_controller.png)
 
 #### 3.3 Velocity k-means for the masks — `masks.velocity_kmeans`, `masks.refine_es`
 ```
@@ -228,6 +232,8 @@ optimise (w, c, b) ∈ R^40 with the (1+1)-ES on the fast simulator (or on the o
 ```
 Feature tracks O(L) view extractions; one fast evaluation O(L · 38 + S · T); space O(L · 38).
 
+![random-feature policy](docs/img/diag_random_features.png)
+
 #### 3.12 Trust-region model management — `trustregion.py`
 The fast simulator is only trustworthy close to the chromosome whose path it was recorded on (Decision 12),
 so it is only searched inside a box around that chromosome, and the box adapts to how good the predictions are.
@@ -326,7 +332,8 @@ parameters perturbed together) score 2.177 ± 0.0085, none below 2.153. Order st
 of n independent draws, μ + σ · E[min of n N(0, 1)]: 2.150 even for n = 750, the official evaluations we spent
 (the model fits: best of the 300 samples 2.1529, predicted 2.1521). The submission is 4.4 σ below the mean,
 so it is not just the luckiest ticket: the ES followed real structure
-(the θ valley) to a pit that random sampling would practically never hit.
+(the θ valley and the gain trench: the 14 trench points of the grid above average 2.146, better than
+the best of 750 random draws) to a pit that random sampling would practically never hit.
 
 ![selection effect](docs/img/selection_effect.png)
 

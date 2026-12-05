@@ -353,3 +353,88 @@ flowchart TD
 ```
 
 ![dagger](diag_dagger.png)
+
+## random_search
+
+```mermaid
+```mermaid
+flowchart TD
+    s(["best = none"])
+    x["x = uniform sample in the<br/>official bounds (integers rounded)"]
+    e["f(x) on the scenarios"]
+    q{"f(x) < f(best)?"}
+    u["best = x"]
+    t{"Time left?"}
+    r(["best"])
+    s --> x
+    x --> e
+    e --> q
+    q -->|yes| u
+    q -->|no| t
+    u --> t
+    t -->|yes| x
+    t -->|no| r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class x,e,u box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class s,r round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class q,t diamond
+```
+```
+
+![random_search](diag_random_search.png)
+
+## controller
+
+```mermaid
+```mermaid
+flowchart TD
+    a[("Input: angle error<br/>to the sample")]
+    v[("Input: efficiency of the<br/>last step (v_prev)")]
+    w["Wire 0 through h1, h2, h3<br/>(Hard-Tanh: identity)"]
+    e["Wire 1 through h1, h2, h3"]
+    o(["out[1] = gain x angle:<br/>turn towards the sample"])
+    m(["out[0] = 10 (theta - v_prev)<br/>morph iff v_prev < theta"])
+    a --> w
+    w --> o
+    v --> e
+    e --> m
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class w,e box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class o,m round
+    classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
+    class a,v data
+```
+```
+
+![controller](diag_controller.png)
+
+## random_features
+
+```mermaid
+```mermaid
+flowchart TD
+    s[("Random fixed conv and hidden<br/>weights (terrain-only features)")]
+    p["Precompute phi(view) at<br/>every pixel of every track"]
+    m["Morph iff w.phi - c v_prev + b > 0"]
+    e["(1+1)-ES on (w, c, b) with<br/>the fast simulator"]
+    o["Validate officially<br/>(30 scenarios)"]
+    r(["Rejected: 2.174-2.178<br/>vs 2.140 (Decision 9)"])
+    s --> p
+    p --> m
+    m --> e
+    e -->|mutate| m
+    e -->|budget used| o
+    o --> r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class p,m,e,o box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class r round
+    classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
+    class s data
+```
+```
+
+![random_features](diag_random_features.png)

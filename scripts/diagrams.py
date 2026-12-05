@@ -111,6 +111,33 @@ DIAGRAMS = {
         Node("q", "Rounds left?", "diamond"),
         Node("r", "Round with the best\nofficial fitness", "round")],
         [("s", "t", ""), ("t", "n", ""), ("n", "l", ""), ("l", "q", ""), ("q", "t", "yes"), ("q", "r", "no")]),
+    "random_search": Diagram("Random search (baseline)", [
+        Node("s", "best = none", "round"),
+        Node("x", "x = uniform sample in the\nofficial bounds (integers rounded)"),
+        Node("e", "f(x) on the scenarios"),
+        Node("q", "f(x) < f(best)?", "diamond"),
+        Node("u", "best = x"),
+        Node("t", "Time left?", "diamond"),
+        Node("r", "best", "round")],
+        [("s", "x", ""), ("x", "e", ""), ("e", "q", ""), ("q", "u", "yes"), ("q", "t", "no"), ("u", "t", ""),
+         ("t", "x", "yes"), ("t", "r", "no")]),
+    "controller": Diagram("Hand-designed controller: wires through the network", [
+        Node("a", "Input: angle error\nto the sample", "data"),
+        Node("v", "Input: efficiency of the\nlast step (v_prev)", "data"),
+        Node("w", "Wire 0 through h1, h2, h3\n(Hard-Tanh: identity)"),
+        Node("e", "Wire 1 through h1, h2, h3"),
+        Node("o", "out[1] = gain x angle:\nturn towards the sample", "round"),
+        Node("m", "out[0] = 10 (theta - v_prev)\nmorph iff v_prev < theta", "round")],
+        [("a", "w", ""), ("w", "o", ""), ("v", "e", ""), ("e", "m", "")]),
+    "random_features": Diagram("Random-feature morph policy", [
+        Node("s", "Random fixed conv and hidden\nweights (terrain-only features)", "data"),
+        Node("p", "Precompute phi(view) at\nevery pixel of every track"),
+        Node("m", "Morph iff w.phi - c v_prev + b > 0"),
+        Node("e", "(1+1)-ES on (w, c, b) with\nthe fast simulator"),
+        Node("o", "Validate officially\n(30 scenarios)"),
+        Node("r", "Rejected: 2.174-2.178\nvs 2.140 (Decision 9)", "round")],
+        [("s", "p", ""), ("p", "m", ""), ("m", "e", ""), ("e", "m", "mutate"), ("e", "o", "budget used"),
+         ("o", "r", "")]),
 }
 
 if __name__ == "__main__":

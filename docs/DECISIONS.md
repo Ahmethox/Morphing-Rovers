@@ -428,7 +428,10 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
     together. The model is checked on the sample itself: its best of 300 is 2.1529, the prediction for
     n = 300 is 2.1521, so the lower tail is *not* heavier than normal. The submission is 0.010 below the
     best-of-750 prediction and 4.4 σ below the mean. So the *selection effect alone does not explain it*: the official ES followed structure that random draws do not
-    see (the θ valley, correlations between the parameters).
+    see (the θ valley, correlations between the parameters). The θ × gain grid shows that structure: its
+    14 points in the trench (gain 3.96–3.97, every θ) average 2.146, better than even the best of 750
+    random draws (2.150), while the other 35 average 2.158. The ES found the trench, and the submission is
+    its deepest point.
     This corrects the simpler reading of the sensitivity lines above: the pit is narrow, but finding it was
     the search's work, not only luck among many tickets.
 
