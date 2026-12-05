@@ -36,23 +36,8 @@ def window_means(v, h):
 
 
 def run_rule(v, length, around, theta):
-    """Official rules; the rover asks to morph iff around[current form, p] < theta."""
-    best = v.argmax(axis=0)
-    pos, mode, cooldown = 0.0, 0, 0
-    t_min = length / fastsim.MAX_V
-    for step in range(fastsim.MAX_TIME):
-        p = min(int(round(pos)), v.shape[1] - 1)
-        vel = v[mode, p]
-        if cooldown == 0 and around[mode, p] < theta:
-            if best[p] != mode:
-                cooldown = fastsim.COOLDOWN + 1
-            mode = best[p]
-        if cooldown > 0:
-            cooldown -= 1
-        pos += fastsim.MAX_V * vel
-        if length - pos <= fastsim.RADIUS:
-            return step / t_min
-    return (1 + max(length - pos, 0.0) / length) * fastsim.MAX_TIME / t_min
+    """Official rules; the rover asks to morph iff around[current form, p] < theta (no speed threshold)."""
+    return fastsim.run_track(v, length, np.inf, gate=around < theta)
 
 
 def oracle_features(udp, forms):

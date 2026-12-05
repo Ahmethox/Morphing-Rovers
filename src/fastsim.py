@@ -133,10 +133,14 @@ def build_tracks_from_rollouts(udp, x, scenarios=ALL_SCENARIOS, res: float = 0.2
     return tracks
 
 
-def run_track(v: np.ndarray, length: float, theta: float = 1.0, res: float = 1.0) -> float:
+def run_track(v: np.ndarray, length: float, theta: float = 1.0, res: float = 1.0, gate=None) -> float:
     """Replay one scenario. v[i, p] = velocity of form i at pixel p. Returns the official score.
 
-    Time O(MAX_TIME) per scenario, space O(1) beyond v.
+    The rover asks to morph when the cooldown is over and its last speed e_prev < theta; the official rules
+    then give it the best form for the terrain under it. `gate` (optional, bool (k, n)) adds a condition
+    that depends on the place: the morph is only asked for when also gate[current form, p] is true. All
+    our morph policies are of this form (threshold: gate = None; look-ahead rules: a precomputed gate), so
+    they share this one loop. Time O(MAX_TIME) per scenario, space O(1) beyond v and gate.
     """
     best_form = v.argmax(axis=0)
     last = v.shape[1] - 1
@@ -145,7 +149,7 @@ def run_track(v: np.ndarray, length: float, theta: float = 1.0, res: float = 1.0
     for step in range(MAX_TIME):
         p = min(int(round(pos / res)), last)
         vel = v[mode, p]
-        if cooldown == 0 and e_prev < theta:
+        if cooldown == 0 and e_prev < theta and (gate is None or gate[mode, p]):
             new = best_form[p]
             if new != mode:
                 cooldown = COOLDOWN + 1
@@ -170,36 +174,19 @@ def run_track_lookahead(v: np.ndarray, length: float, theta: float = 1.0, window
     i.e. it skips morphs into a form that is only briefly better. window = 0 is exactly run_track.
 
     Models a morph policy that can see the terrain ahead (the network's view reaches ~44 px), to measure how
-    much of the DP gap (Decision 7) a limited look-ahead recovers. The window means are prefix sums, so one
-    replay is still O(MAX_TIME) after an O(k L) set-up.
+    much of the DP gap (Decision 7) a limited look-ahead recovers. The window means are prefix sums and the
+    condition becomes a gate of run_track, so one replay is still O(MAX_TIME) after an O(k L) set-up.
     """
     if window <= 0:
         return run_track(v, length, theta, res)
     k, n = v.shape
     w = max(1, int(round(window / res)))
     csum = np.concatenate([np.zeros((k, 1)), np.cumsum(v, axis=1)], axis=1)
-    hi = np.minimum(np.arange(n) + w + 1, n)
-    ahead = (csum[:, hi] - csum[:, np.arange(n)]) / (hi - np.arange(n))      # (k, n) window means
-    best_form = v.argmax(axis=0)
-    last = n - 1
-    pos, mode, cooldown, e_prev = 0.0, 0, 0, 0.0
-    t_min = length / MAX_V
-    for step in range(MAX_TIME):
-        p = min(int(round(pos / res)), last)
-        vel = v[mode, p]
-        new = best_form[p]
-        if cooldown == 0 and e_prev < theta and ahead[new, p] > ahead[mode, p]:
-            if new != mode:
-                cooldown = COOLDOWN + 1
-            mode = new
-        if cooldown > 0:
-            cooldown -= 1
-        e_prev = vel
-        pos += MAX_V * vel
-        if length - pos <= RADIUS:
-            return step / t_min
-    remaining = max(length - pos, 0.0)
-    return (1 + remaining / length) * MAX_TIME / t_min
+    cols = np.arange(n)
+    hi = np.minimum(cols + w + 1, n)
+    ahead = (csum[:, hi] - csum[:, cols]) / (hi - cols)                   # (k, n) window means
+    gate = ahead[v.argmax(axis=0), cols] > ahead                          # best form better ahead than form i
+    return run_track(v, length, theta, res, gate)
 
 
 def optimal_schedule_steps(v: np.ndarray, length: float) -> int:

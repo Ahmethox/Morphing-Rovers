@@ -145,7 +145,9 @@ return (1 + remaining/length) · 500 / T_min
 Pre-computing the tracks costs $O(L)$ view extractions once; one evaluation costs $O(kL \cdot 121 + S T)$.
 ~120 ms instead of ~9 s; later ~30 ms, because the terrain-only part of the velocity function (patch norms
 and unit patches) is computed once per track and cached (`Track.velocities`), leaving only the k × N dot
-products per evaluation.
+products per evaluation. Every morph policy we study only changes *when* the rover asks to morph, so they
+all run on this one loop: `run_track(..., gate=G)` adds the condition `G[form, p]` (a precomputed bool
+array), e.g. the look-ahead rules of Decision 14 are gates, not separate simulators.
 
 ![fast simulator](docs/img/diag_fastsim.png)
 
@@ -592,7 +594,7 @@ What the numbers above do **not** show, and why:
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 158 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 160 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 

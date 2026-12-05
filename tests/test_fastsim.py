@@ -112,3 +112,39 @@ def test_load_tracks_round_trip(tmp_path):
     loaded = fastsim.load_tracks(str(tmp_path / "t.pkl"))
     assert [t.length for t in loaded] == [t.length for t in tracks]
     assert np.array_equal(loaded[0].velocities(forms), tracks[0].velocities(forms))
+
+
+def test_gate_all_true_is_the_threshold_policy_and_all_false_never_morphs():
+    rng = np.random.default_rng(11)
+    for _ in range(20):
+        v = rng.uniform(0, 1, (4, 200))
+        L, th = rng.uniform(60, 199), rng.uniform(0.2, 0.9)
+        assert fastsim.run_track(v, L, th, gate=np.ones_like(v, bool)) == fastsim.run_track(v, L, th)
+        # never asking to morph = threshold 0 (no speed is below 0): the rover keeps form 0
+        assert fastsim.run_track(v, L, th, gate=np.zeros_like(v, bool)) == fastsim.run_track(v, L, 0.0)
+
+
+def test_lookahead_gate_against_a_direct_replay():
+    """run_track_lookahead (a gate of run_track) equals a direct replay of the look-ahead rule."""
+    rng = np.random.default_rng(12)
+    for _ in range(20):
+        v = rng.uniform(0, 1, (4, 150))
+        L, th, w = rng.uniform(40, 149), rng.uniform(0.2, 0.9), int(rng.integers(1, 20))
+        best = v.argmax(axis=0)
+        ahead = np.array([[v[i, p:p + w + 1].mean() for p in range(150)] for i in range(4)])
+        pos, mode, cooldown, e_prev, expected = 0.0, 0, 0, 0.0, None
+        for step in range(fastsim.MAX_TIME):
+            p = min(int(round(pos)), 149)
+            vel = v[mode, p]
+            if cooldown == 0 and e_prev < th and ahead[best[p], p] > ahead[mode, p]:
+                if best[p] != mode:
+                    cooldown = fastsim.COOLDOWN + 1
+                mode = best[p]
+            cooldown = max(cooldown - 1, 0)
+            e_prev, pos = vel, pos + fastsim.MAX_V * vel
+            if L - pos <= fastsim.RADIUS:
+                expected = step / (L / fastsim.MAX_V)
+                break
+        if expected is None:
+            expected = (1 + max(L - pos, 0.0) / L) * fastsim.MAX_TIME / (L / fastsim.MAX_V)
+        assert fastsim.run_track_lookahead(v, L, th, float(w)) == pytest.approx(expected, abs=1e-12)
