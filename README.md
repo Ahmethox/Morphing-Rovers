@@ -345,6 +345,8 @@ The network's view (±44 px) contains that terrain, but a linear read-out of vie
 per-form speeds: the best rule of that kind reaches only 2.129–2.159. Even a rule that uses the current
 form (known to the network) fails in practice: the speed of the asymmetric forms depends on the heading, but
 the view is not rotated, so even oracle features of the view predict it with R² < 0 for 3 of the 4 forms.
+Making the forms rotation-symmetric removes the heading problem but costs too much: the best radial forms
+score 2.293 (vs 2.153), one of them is best on 78 % of the terrain and look-ahead gains nothing (Decision 16).
 This is the main direction for future work.
 
 ![look-ahead](docs/img/lookahead.png)
@@ -450,7 +452,7 @@ contains.
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 129 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
+| `tests/` | 130 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -472,7 +474,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 11 subset vs all | `subset_validation.py <seconds>` | `fast_ga_1.npy` → `subset_tuned.npy` |
 | 12 rollout-track search | `rollout_track_search.py <evals> <every> <seed>` | `rollout_tracks_q.pkl` → `rollout_search_best.npy` |
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
-| 14 look-ahead morphing | `lookahead_study.py`, `lookahead_information.py` | `tracks.pkl` → `docs/img/lookahead.png` |
+| 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |

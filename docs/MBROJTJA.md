@@ -151,3 +151,8 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     50 000 copa terreni, edhe pse terreni nuk ndryshon kurrë, vetëm format. E ndamë llogaritjen në pjesën
     që varet vetëm nga terreni (llogaritet një herë dhe ruhet) dhe pjesën që varet nga format (prodhimet
     skalare). Rezultati: 81 ms → 30 ms për vlerësim, me numra identikë (e verifikon një test).
+15. **Pse nuk i bëtë format simetrike, që shpejtësia të mos varej nga drejtimi?**
+    E provuam (Vendimi 16). Një maskë radiale ka vetëm 20 vlera (një për çdo distancë nga qendra), pra
+    81 gjene për 4 forma dhe θ. Format radiale më të mira japin 2.293 kundrejt 2.153: format tona janë të mira
+    pikërisht sepse janë të drejtuara sipas terrenit. Për më tepër, një formë radiale del më e mira në 78 % të
+    terrenit, kështu që ndërrimi nuk ka më vlerë dhe parashikimi përpara nuk fiton asgjë.

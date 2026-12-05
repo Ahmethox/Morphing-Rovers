@@ -329,6 +329,28 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Alternatives:** Welch's t-test (assumes normal means — doubtful with 5 runs); more runs (each costs
   ~4 minutes of CPU per method).
 
+## Decision 16 — Rotation-symmetric forms: removing the heading problem costs too much
+- **Idea:** Decision 14 failed because the speed of our asymmetric forms depends on the heading, which the
+  unrotated 89×89 view cannot show. A *radial* mask (value depends only on the distance from the centre) is
+  equally fast in every direction, so its speed around the rover could in principle be read from the view.
+- **What:** `scripts/radial_forms.py`. A radial 11×11 mask has 20 different rings, so the search space is
+  4 × 20 + θ = 81 genes; (1+1)-ES on the fast simulator (2 000 evaluations, 2 seeds).
+- **Result (fast simulator, straight tracks):**
+
+  | forms | threshold policy | DP bound | look-ahead ±8/16/32 px |
+  |---|---|---|---|
+  | tuned asymmetric (reference) | 2.153 | 1.835 | 1.93–2.02 (Decision 14) |
+  | the same, radially averaged | 2.449 | | |
+  | radial, optimised | 2.293 | 2.242 | 2.293 / 2.293 / 2.293 |
+
+  The optimiser drives θ to 0 (never morph): one radial form is best on 78 % of the pixels, so the forms are
+  too similar for morph timing to matter, and look-ahead gains nothing.
+- **Interpretation:** the forms are good *because* they are directional — they match the orientation of the
+  terrain under a rover that drives towards its sample. Symmetry costs 0.14 and leaves nothing to gain.
+  The look-ahead gain of Decision 14 is real only for asymmetric forms, and then it needs heading-aware
+  convolutions.
+- **Complexity:** expanding 80 ring values to 4 masks O(4·121); the rest as Decision 4.
+
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):
 - **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);
