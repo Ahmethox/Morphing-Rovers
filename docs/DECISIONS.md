@@ -399,6 +399,11 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
     best; 0.01 above gives 2.148, 0.02 below 2.151, and 0.03–0.04 away 2.158–2.168. The pit is about 0.03
     wide (< 1 % of the gain),
     and no point of the fine grid beats the submission, so there is no deeper pit hidden next to it.
+  - *Combinations* (`scripts/pit_grid.py`, θ ± 0.0075 × gain ± 0.03, 7 × 7 = 49 official evaluations,
+    `docs/img/pit_grid.png`): the low values form a narrow trench along θ at gain 3.96–3.97 (2.139–2.148),
+    while 0.02–0.03 to either side in gain every θ gives 2.149–2.168 (grid median 2.155). The best grid point
+    is the submission itself; only 3 of 49 points are within 0.005 of it. So the ES did find the bottom of
+    this trench, and a joint search of the two parameters it tuned finds nothing deeper.
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):

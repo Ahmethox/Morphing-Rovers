@@ -292,6 +292,12 @@ but a typical point of the same structure scores about 2.15–2.18.
 
 ![sensitivity](docs/img/sensitivity.png)
 
+Zoomed in (`scripts/pit_grid.py`, θ × gain, 49 evaluations), the pit is a narrow trench along θ at gain
+3.96–3.97, ≈ 0.03 wide; the best of the 49 combinations is the submission itself, so a joint search of the two
+parameters finds nothing deeper.
+
+![pit grid](docs/img/pit_grid.png)
+
 Training on a subset of 6 scenarios over-fits (subset 2.248 → 2.213, the other 24 get worse 2.147 → 2.162;
 Decision 11), so the final tuning always uses all 30 scenarios.
 
@@ -546,7 +552,7 @@ What the numbers above do **not** show, and why:
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 150 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 151 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -570,7 +576,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
 | 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
-| 17 ablation, sensitivity | `ablation.py`, `sensitivity.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation.csv`, `docs/img/ablation.png`, `docs/img/sensitivity.png` |
+| 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine]`, `pit_grid.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation.csv`, `docs/img/ablation.png`, `sensitivity.png`, `pit_grid.png` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
