@@ -9,7 +9,7 @@
     python tasks.py visualize  diagrams (docs/DIAGRAMS.md + PNGs) and pictures of the instances
     python tasks.py report     refresh the automatic parts of the report (status, results table, charts)
     python tasks.py check      progress from docs/REQUIREMENTS.md + next step
-    python tasks.py context    write CONTEXT.md (one file to upload to ChatGPT / Copilot 365 / Gemini web)
+    python tasks.py context    write CONTEXT.md (the whole project summarised in one file)
 """
 
 from __future__ import annotations

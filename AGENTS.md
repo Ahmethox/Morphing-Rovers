@@ -1,5 +1,5 @@
 <!-- vsi:generated -->
-# Instructions for AI coding agents (Codex, Copilot, Gemini, Claude, Cursor, …)
+# Working rules for this repository
 
 Read this whole file before changing anything.
 
@@ -8,9 +8,8 @@ Read this whole file before changing anything.
 - Problem statement: `docs/PROBLEM.md` (source: https://optimise.esa.int/challenge/spoc-2-morphing-rovers/About)
 - Requirements checklist (definition of done): `docs/REQUIREMENTS.md`
 - Milestones: `docs/PLAN.md` · Design log: `docs/DECISIONS.md`
-- Diagrams: `docs/DIAGRAMS.md` (Mermaid: project pipeline, problem model, algorithm templates; PNGs in
-  `docs/diagrams/`). Read the problem model first. For each algorithm the student designs, add its own diagram
-  (`from vsi.diagrams import Diagram, Node`, see the end of DIAGRAMS.md) and use it in the report.
+- Diagrams: `docs/DIAGRAMS.md` (Mermaid: project pipeline, problem model; PNGs in `docs/diagrams/`) and one
+  diagram per algorithm we designed (`scripts/diagrams.py` -> `docs/img/diag_*.png`).
 - ESA SpOC challenge (SpOC 2). Data + official scorer come from ESA: https://github.com/esa/SpOC2.
 - Final answers must be checked with the official ESA fitness function before submitting.
 
@@ -29,7 +28,7 @@ python tasks.py plots      charts -> results/*.png
 python tasks.py visualize  diagrams + pictures of the instances -> docs/diagrams/
 python tasks.py report     refresh the automatic report blocks (status, results table, charts)
 python tasks.py check      progress + next step (reads docs/REQUIREMENTS.md)
-python tasks.py context    CONTEXT.md bundle for chat-only AIs
+python tasks.py context    CONTEXT.md (whole project in one file)
 ```
 
 ## VSI helpers (use them, do not rebuild them)
@@ -64,7 +63,7 @@ Reply in the student's language (often Albanian). Assume they may be a beginner.
    After finishing a feature, give the student a short plain-language explanation of it.
 8. Never commit `data/`, `results/` or secrets.
 9. Be transparent: keep the README "Tools used" section true (what VSI generated, what the student designed,
-   which AI was used). VSI diagrams are templates; the student's own algorithms get their own diagrams.
+   which libraries were used). Every algorithm of the project has its own diagram.
 
 ## Definition of done
 `python tasks.py check` shows 100% and `python tasks.py test` passes.
