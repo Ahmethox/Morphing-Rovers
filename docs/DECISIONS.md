@@ -379,6 +379,14 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   never changes sign because of it. The last improvement 2.1403 → 2.1393 therefore came from θ, the gain and
   the mask scales. We keep the read-out in the chromosome (removing it changes nothing) but state it here, so
   that no one credits the submitted score to it.
+- **Per scenario** (`docs/img/ablation_scenarios.png`, every variant on every scenario): the mean hides
+  that every component helps some scenarios and hurts others. Morphing matters most on maps 3, 4 and 5
+  (never morphing costs +0.72, +0.70, +0.48 per scenario there, but only +0.02 on map 6 and +0.10 on map 1);
+  the worst single case is map 5 / scenario 4 (+1.57). Yet never morphing is *better* in 6 of 30 scenarios,
+  up to −0.34 on map 4 / scenario 4, and the greedy rule (morph whenever allowed) collects the sample of map
+  5 / scenario 5 that we miss (2.544 → 2.196) while losing on 22 other scenarios. One chromosome has to serve
+  all 30 scenarios, and the threshold rule is the best *compromise*, not the best rule for every scenario; the
+  DP bound of Decision 7 (1.835) is what a per-scenario-optimal timing would give.
 - **Sensitivity:** changing θ by only 0.007 costs 0.009, and halving or doubling the gain costs 0.04–0.07:
   the tuned values sit in a narrow valley, in line with the roughness measured in Decision 13.
 - **Complexity:** V variants × one official evaluation, O(V · S · T · c), here V = 9.

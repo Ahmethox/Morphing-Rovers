@@ -284,6 +284,12 @@ no effect (its weights stayed at |w|₁ = 0.01); the last 0.001 came from θ, th
 
 ![ablation](docs/img/ablation.png)
 
+Per scenario the picture is mixed: morphing matters most on maps 3–5 (up to +1.57 on map 5/4 without it), but
+never morphing is better in 6 of 30 scenarios, and the greedy rule even collects the missed sample of map 5/5;
+one chromosome has to be the best *compromise* over all 30.
+
+![ablation per scenario](docs/img/ablation_scenarios.png)
+
 **Sensitivity** (`scripts/sensitivity.py`): the official fitness along one parameter, all others as
 submitted. θ has a real valley (≈ 2.145 for θ ∈ [0.333, 0.353]); the gain has none: a 2 % change already
 gives 2.172, and the whole line jumps between 2.159 and 2.195. The submitted point is a narrow pit that the
@@ -576,7 +582,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
 | 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
-| 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine]`, `pit_grid.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation.csv`, `docs/img/ablation.png`, `sensitivity.png`, `pit_grid.png` |
+| 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine]`, `pit_grid.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity.png`, `pit_grid.png` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
