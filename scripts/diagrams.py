@@ -92,6 +92,25 @@ DIAGRAMS = {
         Node("r", "Shortest time =\nlower bound for steering", "round")],
         [("s", "w", ""), ("w", "h", ""), ("h", "p", ""), ("p", "g", ""), ("g", "x", "no"), ("x", "p", ""),
          ("g", "r", "yes")]),
+    "genetic": Diagram("Genetic algorithm (elitism, tournament, uniform crossover)", [
+        Node("s", "Population: x0 +\n15 mutated copies", "round"),
+        Node("e", "Evaluate every\nnew individual"),
+        Node("k", "Keep the 2 best\n(elitism)"),
+        Node("t", "Two parents by\ntournament of 3"),
+        Node("c", "Uniform crossover;\nmutate 10 % of genes"),
+        Node("f", "16 individuals?", "diamond"),
+        Node("b", "Budget left?", "diamond"),
+        Node("r", "Best individual", "round")],
+        [("s", "e", ""), ("e", "k", ""), ("k", "t", ""), ("t", "c", ""), ("c", "f", ""), ("f", "t", "no"),
+         ("f", "b", "yes"), ("b", "e", "yes"), ("b", "r", "no")]),
+    "dagger": Diagram("DAgger: imitation of the Dijkstra oracle", [
+        Node("s", "Dataset D: states along\noracle-steered runs", "data"),
+        Node("t", "Train the free weights on D\n(Adam, wires frozen)"),
+        Node("n", "Run the network in the\nofficial simulator"),
+        Node("l", "Label visited states with\nthe oracle turn; D = D + new"),
+        Node("q", "Rounds left?", "diamond"),
+        Node("r", "Round with the best\nofficial fitness", "round")],
+        [("s", "t", ""), ("t", "n", ""), ("n", "l", ""), ("l", "q", ""), ("q", "t", "yes"), ("q", "r", "no")]),
 }
 
 if __name__ == "__main__":

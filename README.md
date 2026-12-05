@@ -169,6 +169,8 @@ while budget left:
 ```
 Time $O(G \cdot P \cdot (n + \text{cost}(f)))$, space $O(P \cdot n)$.
 
+![genetic algorithm](docs/img/diag_genetic.png)
+
 #### 3.7 Multi-fidelity tuning — `algorithms.tune_official`
 Coarse search (3.5/3.6) on the fast simulator, then a (1+1)-ES on 6 numbers
 $[\theta, \text{gain}, s_0..s_3]$ ($s_i$ scales mask $i$) with the exact official objective.
@@ -213,6 +215,8 @@ repeat R rounds:
 return the round with the best official fitness
 ```
 Time O(R · (S · T · c + epochs · |D| · c_train)), space O(|D| · 89²).
+
+![DAgger](docs/img/diag_dagger.png)
 
 #### 3.11 Random-feature morph policy — `morphpolicy.py`
 ```

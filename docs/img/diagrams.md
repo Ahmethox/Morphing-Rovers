@@ -290,3 +290,66 @@ flowchart TD
 ```
 
 ![dijkstra_bound](diag_dijkstra_bound.png)
+
+## genetic
+
+```mermaid
+```mermaid
+flowchart TD
+    s(["Population: x0 +<br/>15 mutated copies"])
+    e["Evaluate every<br/>new individual"]
+    k["Keep the 2 best<br/>(elitism)"]
+    t["Two parents by<br/>tournament of 3"]
+    c["Uniform crossover;<br/>mutate 10 % of genes"]
+    f{"16 individuals?"}
+    b{"Budget left?"}
+    r(["Best individual"])
+    s --> e
+    e --> k
+    k --> t
+    t --> c
+    c --> f
+    f -->|no| t
+    f -->|yes| b
+    b -->|yes| e
+    b -->|no| r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class e,k,t,c box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class s,r round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class f,b diamond
+```
+```
+
+![genetic](diag_genetic.png)
+
+## dagger
+
+```mermaid
+```mermaid
+flowchart TD
+    s[("Dataset D: states along<br/>oracle-steered runs")]
+    t["Train the free weights on D<br/>(Adam, wires frozen)"]
+    n["Run the network in the<br/>official simulator"]
+    l["Label visited states with<br/>the oracle turn; D = D + new"]
+    q{"Rounds left?"}
+    r(["Round with the best<br/>official fitness"])
+    s --> t
+    t --> n
+    n --> l
+    l --> q
+    q -->|yes| t
+    q -->|no| r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class t,n,l box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class r round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class q diamond
+    classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
+    class s data
+```
+```
+
+![dagger](diag_dagger.png)

@@ -173,6 +173,10 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     *koha* e ndërrimit. Gjetëm edhe diçka të ndershme për ta thënë: lexuesi me veçori të rastësishme
     (Vendimi 9), edhe pse ishte pjesë e kërkimit final, nuk ka asnjë efekt (pesha |w|₁ = 0.01, rezultati
     identik pa të). Përmirësimi i fundit erdhi nga θ, fitimi dhe shkallët e maskave.
+    Për skenarë të veçantë pamja është e përzier: ndërrimi i formës ka më shumë rëndësi në hartat 3–5 (deri në
+    +1.57 në hartën 5/4), por pa ndërrim roveri del *më mirë* në 6 nga 30 skenarë, dhe rregulli "ndërro sa herë
+    lejohet" e mbledh mostrën e hartës 5/5 që ne e humbasim. Një kromozom i vetëm duhet të shërbejë për të 30
+    skenarët, prandaj zgjidhja jonë është kompromisi më i mirë, jo rregulli më i mirë për çdo skenar.
 18. **A është 2.139 një rezultat i qëndrueshëm?**
     Është i saktë: 30 skenarët janë fiks dhe simulimi është determinist, kështu që kushdo që e ekzekuton merr
     2.139263. Por nuk është i "gjerë": e matëm duke lëvizur një parametër në kohë (`scripts/sensitivity.py`).
