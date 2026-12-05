@@ -372,8 +372,8 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   | never morph (always form 0) | 2.5226 | +0.383 |
   | all four forms = all-ones masks | 2.6843 | +0.545 |
 
-- **Result:** the forms are the most important part (+0.55 without them; even the unsearched k-means forms
-  keep 94 % of the gain), then morphing at all (+0.38), then *when* to morph (+0.08 for the greedy rule),
+- **Result:** the forms are the most important part (+0.55 without them; even the forms from before the fast-simulator and
+  official search keep 94 % of the gain), then morphing at all (+0.38), then *when* to morph (+0.08 for the greedy rule),
   then the steering gain. The random-feature read-out of Decision 9, although its 38 weights were part of the
   final 44-parameter ES (Decision 10), has **no effect**: its weights stayed tiny (|w|₁ = 0.01), so out[0]
   never changes sign because of it. The last improvement 2.1403 → 2.1393 therefore came from θ, the gain and
@@ -389,7 +389,6 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   DP bound of Decision 7 (1.835) is what a per-scenario-optimal timing would give.
 - **Sensitivity:** changing θ by only 0.007 costs 0.009, and halving or doubling the gain costs 0.04–0.07:
   the tuned values sit in a narrow valley, in line with the roughness measured in Decision 13.
-- **Complexity:** V variants × one official evaluation, O(V · S · T · c), here V = 9.
 - **Sensitivity lines** (`scripts/sensitivity.py`, 2 × 21 official evaluations, `docs/img/sensitivity.png`):
   the official fitness along θ (tuned ± 0.05) and along the gain (tuned × 0.8 … 1.2), all else as submitted.
   - *θ* has a real valley: 2.145–2.150 for θ ∈ [0.333, 0.353], rising to 2.16 at both ends; the submitted
@@ -399,14 +398,14 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   - **Meaning:** the score 2.139 is exact (the 30 scenarios are fixed and the simulation is deterministic),
     but it sits in a very narrow pit that the ES found among hundreds of noisy evaluations. A
     "typical" point of the same structure scores about 2.15–2.18. This is the roughness of Decision 13
-    seen directly (how much of it is luck is measured below), and the reason why we do not claim the solution would keep 2.139 on other scenarios
-    (README, section 6). It also explains why no local model could improve it: one step in any direction
+    seen directly (how much of it is luck is measured below), and the reason why we do not claim the
+    solution would keep 2.139 on other scenarios (README, section 6). It also explains why no local model could improve it: one step in any direction
     leaves the pit.
   - *How wide is the pit?* `sensitivity.py --fine`: the gain ± 0.08 in steps of 0.01 (17 official
     evaluations). Only the submitted point and its neighbour 0.01 below (2.1436) are within 0.005 of the
     best; 0.01 above gives 2.148, 0.02 below 2.151, and 0.03–0.04 away 2.158–2.168. The pit is about 0.03
-    wide (< 1 % of the gain),
-    and no point of the fine grid beats the submission, so there is no deeper pit hidden next to it.
+    wide (< 1 % of the gain), and no point of the fine grid beats the submission, so there is no deeper
+    pit hidden next to it.
   - *Combinations* (`scripts/pit_grid.py`, θ ± 0.0075 × gain ± 0.03, 7 × 7 = 49 official evaluations,
     `docs/img/pit_grid.png`): the low values form a narrow trench along θ at gain 3.96–3.97 (2.139–2.148),
     while 0.02–0.03 to either side in gain every θ gives 2.149–2.168 (grid median 2.155). The best grid point
@@ -418,7 +417,7 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
     form 2: 2.1728 / 2.1722; form 3: 2.1636 / 2.1681), and none of the 40 other points beats the submission.
     Only the scale of form 0 shows a trend (smaller is clearly worse: 2.18–2.19 below 0.98); the other three
     lines are flat noise between 2.15 and 2.18. So the submitted point is a pit in all six tuned directions,
-    and the value a randomly chosen nearby point would get is about 2.16–2.17.
+    and a randomly chosen nearby point scores clearly worse (2.177 on average, measured next).
   - *How lucky is 2.139?* (`scripts/selection_effect.py`, `docs/img/selection_effect.png`.) 300 random points
     around the submission, all six tuned parameters perturbed at once (θ ± 0.01, gain ± 0.04, every scale ×
     0.98…1.02), score 2.177 ± 0.0085 (best 2.153, none ≤ 2.139; a first run with 60 points gave
@@ -427,13 +426,17 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
     2.155 for n = 100 and 2.150 for n = 750, the number of official evaluations of Decisions 5 and 10
     together. The model is checked on the sample itself: its best of 300 is 2.1529, the prediction for
     n = 300 is 2.1521, so the lower tail is *not* heavier than normal. The submission is 0.010 below the
-    best-of-750 prediction and 4.4 σ below the mean. So the *selection effect alone does not explain it*: the official ES followed structure that random draws do not
-    see (the θ valley, correlations between the parameters). The θ × gain grid shows that structure: its
+    best-of-750 prediction and 4.4 σ below the mean. So the *selection effect alone does not explain it*:
+    the official ES followed structure that random draws do not see (the θ valley, correlations between
+    the parameters). The θ × gain grid shows that structure: its
     14 points in the trench (gain 3.96–3.97, every θ) average 2.146, better than even the best of 750
     random draws (2.150), while the other 35 average 2.158. The ES found the trench, and the submission is
     its deepest point.
     This corrects the simpler reading of the sensitivity lines above: the pit is narrow, but finding it was
     the search's work, not only luck among many tickets.
+- **Complexity:** every row of the ablation, every point of a line or grid and every random sample is
+  one official evaluation, O(S · T · c); in all 9 + 42 + 17 + 49 + 44 + 300 ≈ 460 evaluations, ~40 min
+  on 8 cores. The order-statistics estimate is a Monte Carlo of R = 20 000 repeats, O(R · n).
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):

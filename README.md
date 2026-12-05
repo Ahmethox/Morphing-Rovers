@@ -322,8 +322,8 @@ parameters finds nothing deeper.
 ![pit grid](docs/img/pit_grid.png)
 
 The four mask scales (the other parameters of the official tuning, `sensitivity.py --scales`) show the same:
-a 1 % change of any one of them costs 0.013–0.034, so the submission is a pit in all six tuned directions and
-a nearby point would typically score 2.16–2.17.
+a 1 % change of any one of them costs 0.013–0.034, so the submission is a pit in all six tuned directions, and
+nearby points score clearly worse (2.177 on average, below).
 
 ![sensitivity of the mask scales](docs/img/sensitivity_scales.png)
 
