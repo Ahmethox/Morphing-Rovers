@@ -8,8 +8,11 @@ everything else fixed:
 A smooth bowl would mean a local model could find the minimum; a jagged curve is the roughness of
 Decision 13 seen directly. Every point is one official evaluation, so K points per line cost O(K * S * T * c).
 Writes results/sensitivity.csv and docs/img/sensitivity.png.
+With --fine: only the gain, tuned value +- 0.08 in steps of 0.01 (between the neighbours of the coarse line),
+to measure the width of the pit; writes results/sensitivity_fine.csv, no figure.
 
 usage: python scripts/sensitivity.py [points per line = 21] [chromosome .npy = results/best_official_es.npy]
+       python scripts/sensitivity.py --fine [chromosome .npy]
 """
 import sys, csv, time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
@@ -33,19 +36,31 @@ def with_gain(x, gain):
 
 
 if __name__ == "__main__":
-    k = int(sys.argv[1]) if len(sys.argv) > 1 else 21
-    x = np.load(sys.argv[2] if len(sys.argv) > 2 else "results/best_official_es.npy")
+    fine = "--fine" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--fine"]
+    if fine:
+        args = ["17"] + args
+    k = int(args[0]) if len(args) > 0 else 21
+    x = np.load(args[1] if len(args) > 1 else "results/best_official_es.npy")
     theta0, gain0 = controller.read_theta(x), controller.read_gain(x)
-    lines = {"theta": (np.linspace(theta0 - 0.05, theta0 + 0.05, k), with_theta, theta0),
-             "gain": (np.linspace(0.8 * gain0, 1.2 * gain0, k), with_gain, gain0)}
+    if fine:
+        lines = {"gain": (np.linspace(gain0 - 0.08, gain0 + 0.08, k), with_gain, gain0)}
+    else:
+        lines = {"theta": (np.linspace(theta0 - 0.05, theta0 + 0.05, k), with_theta, theta0),
+                 "gain": (np.linspace(0.8 * gain0, 1.2 * gain0, k), with_gain, gain0)}
     rows, t0 = [], time.time()
     with Evaluator() as ev:
         for name, (values, build, _) in lines.items():
             for v in values:
                 rows.append((name, float(v), ev(build(x, v))))
                 print(f"{name} {v:.4f}: {rows[-1][2]:.4f}", flush=True)
-    with open("results/sensitivity.csv", "w", newline="") as fh:
+    with open("results/sensitivity_fine.csv" if fine else "results/sensitivity.csv", "w", newline="") as fh:
         w = csv.writer(fh); w.writerow(["parameter", "value", "official_fitness"]); w.writerows(rows)
+    if fine:
+        f = np.array([r[2] for r in rows])
+        print(f"best {f.min():.6f} at gain {rows[int(f.argmin())][1]:.4f}; points within 0.005 of it: "
+              f"{np.sum(f < f.min() + 0.005)} of {len(f)}")
+        sys.exit(0)
 
     import matplotlib
     matplotlib.use("Agg")

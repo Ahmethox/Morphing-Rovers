@@ -394,6 +394,11 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
     seen directly, and the reason why we do not claim the solution would keep 2.139 on other scenarios
     (README, section 6). It also explains why no local model could improve it: one step in any direction
     leaves the pit.
+  - *How wide is the pit?* `sensitivity.py --fine`: the gain ± 0.08 in steps of 0.01 (17 official
+    evaluations). Only the submitted point and its neighbour 0.01 below (2.1436) are within 0.005 of the
+    best; 0.01 above gives 2.148, 0.02 below 2.151, and 0.03–0.04 away 2.158–2.168. The pit is about 0.03
+    wide (< 1 % of the gain),
+    and no point of the fine grid beats the submission, so there is no deeper pit hidden next to it.
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):
