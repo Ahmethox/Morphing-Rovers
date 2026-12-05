@@ -264,6 +264,8 @@ the large steps after a restart mostly waste evaluations far from the good point
 
 ![seeds](docs/img/compare_seeds.png)
 
+![Mann-Whitney DP](docs/img/diag_mann_whitney_dp.png)
+
 The same gap appears with the higher-fidelity rollout tracks (terrain every 0.25 px along the real path):
 they reproduce the official fitness of the tuned solution almost exactly (2.1390 vs 2.1403), yet an ES on
 them lowers the surrogate to 2.111 while the official fitness rises to 2.184 (Decision 12). A surrogate that

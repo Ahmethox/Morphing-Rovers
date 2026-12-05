@@ -53,6 +53,14 @@ DIAGRAMS = {
         Node("r", "Best verified x", "round")],
         [("s", "t", ""), ("t", "m", ""), ("m", "o", ""), ("o", "q", ""), ("q", "a", "yes"), ("q", "h", "no"),
          ("a", "e", ""), ("h", "e", ""), ("e", "t", "no"), ("e", "r", "yes")]),
+    "mann_whitney_dp": Diagram("Exact Mann-Whitney p-value by dynamic programming", [
+        Node("s", "Final costs of two methods\na (n runs), b (m runs)", "data"),
+        Node("u", "U = pairs (a_i, b_j)\nwith a_i < b_j"),
+        Node("t", "Ties in the\npooled values?", "diamond"),
+        Node("e", "Enumerate all C(n+m, n)\nsplits (brute force)"),
+        Node("d", "f(n,m)[u] = f(n-1,m)[u]\n+ f(n,m-1)[u-n] (memoised)"),
+        Node("p", "p = share of splits with\n|U - nm/2| >= observed", "round")],
+        [("s", "u", ""), ("u", "t", ""), ("t", "e", "yes"), ("t", "d", "no"), ("e", "p", ""), ("d", "p", "")]),
 }
 
 if __name__ == "__main__":

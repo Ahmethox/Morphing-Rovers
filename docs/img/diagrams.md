@@ -162,3 +162,33 @@ flowchart TD
 ```
 
 ![trust_region](diag_trust_region.png)
+
+## mann_whitney_dp
+
+```mermaid
+```mermaid
+flowchart TD
+    s[("Final costs of two methods<br/>a (n runs), b (m runs)")]
+    u["U = pairs (a_i, b_j)<br/>with a_i < b_j"]
+    t{"Ties in the<br/>pooled values?"}
+    e["Enumerate all C(n+m, n)<br/>splits (brute force)"]
+    d["f(n,m)[u] = f(n-1,m)[u]<br/>+ f(n,m-1)[u-n] (memoised)"]
+    p(["p = share of splits with<br/>|U - nm/2| >= observed"])
+    s --> u
+    u --> t
+    t -->|yes| e
+    t -->|no| d
+    e --> p
+    d --> p
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class u,e,d box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class p round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class t diamond
+    classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
+    class s data
+```
+```
+
+![mann_whitney_dp](diag_mann_whitney_dp.png)
