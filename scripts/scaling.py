@@ -4,7 +4,8 @@ For each block we fit the slope of log(time) against log(size) and compare it wi
 in the README:
     velocity_matrix(N patches)              O(k N 121)          -> slope 1
     velocity_prepared (terrain part cached) O(k N 121)          -> slope 1, smaller constant
-    fastsim.run_track(track of L pixels)     O(min(L, T))        -> slope 1 (until the 500-step cap)
+    fastsim.run_track(track of L pixels)     O(kL + min(L, T))   -> slope 1 (the loop until the 500-step cap,
+                                                                    then only the O(kL) set-up grows)
     fastsim.optimal_schedule_steps(L)        O(L k 9)            -> slope 1
     pathplan.dijkstra(V nodes, 8 V edges)    O((V + E) log V)    -> slope slightly above 1
     official evaluation (S scenarios)        O(S T c)            -> slope 1
@@ -53,7 +54,7 @@ if __name__ == "__main__":
         rows.append(("velocity_prepared", n, timed(lambda: masks.velocity_prepared(forms, *prep))))
     for L in [125, 250, 500, 1000, 2000, 4000]:
         # speed ~0.18 * 11 = 2 px per step: up to L ~ 1000 the rover arrives, beyond that the 500-step cap
-        # makes the time constant (O(min(L, T))): only the uncapped sizes are used for the slope
+        # stops the loop and only the small O(kL) set-up still grows: only the uncapped sizes give the slope
         v = rng.uniform(0.12, 0.25, (4, L + 1))
         rows.append(("fastsim_run_track", L, timed(lambda: fastsim.run_track(v, float(L), 0.5))))
         rows.append(("dp_morph_schedule", L, timed(lambda: fastsim.optimal_schedule_steps(v, float(L)), 1)))

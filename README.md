@@ -145,7 +145,8 @@ return (1 + remaining/length) · 500 / T_min
 Pre-computing the tracks costs $O(L)$ view extractions once; one evaluation costs $O(kL \cdot 121 + S T)$.
 ~120 ms instead of ~9 s; later ~30 ms, because the terrain-only part of the velocity function (patch norms
 and unit patches) is computed once per track and cached (`Track.velocities`), leaving only the k × N dot
-products per evaluation. Every morph policy we study only changes *when* the rover asks to morph, so they
+products per evaluation; then ~23 ms, because the replay loop runs on Python lists instead of numpy scalars
+(same IEEE arithmetic, identical results). Every morph policy we study only changes *when* the rover asks to morph, so they
 all run on this one loop: `run_track(..., gate=G)` adds the condition `G[form, p]` (a precomputed bool
 array), e.g. the look-ahead rules of Decision 14 are gates, not separate simulators.
 
@@ -469,7 +470,7 @@ log(size) (slope 1 = linear; ranges over three runs — small inputs take micro-
 |---|---|---|---|
 | `masks.velocity_matrix` (N patches) | O(k·N·121) | 1.06–1.36 | linear; above slope 1 when the (N, 121) temporaries outgrow the CPU cache |
 | `masks.velocity_prepared` (terrain part cached) | O(k·N·121) | 1.08 | same order, **~11× smaller constant** at N = 32 000 (5.8 ms vs 67 ms): no (N, 121) temporaries |
-| `fastsim.run_track` (L pixels) | O(min(L/v̄, T)) | 0.96–1.28 | linear until the 500-step cap, constant after it (grey crosses) |
+| `fastsim.run_track` (L pixels) | O(k·L + min(L/v̄, T)) | 0.96–1.28 | linear; after the 500-step cap the loop stops growing and only the vectorised O(k·L) set-up remains (grey crosses; ~0.1 µs per pixel) |
 | `fastsim.optimal_schedule_steps` (L pixels) | O(L·k·9) | 0.92–1.09 | linear, as the DP table has L·k·9 cells |
 | `pathplan.dijkstra` (V nodes, 8V edges) | O((V+E) log V) | 1.02–1.12 | the log factor is too small to see in this range |
 | official evaluation (S scenarios, 1 process) | O(S·T·c) | 1.00–1.01 | ~1.2 s per scenario; 8 processes: 30 scenarios in ~9 s |

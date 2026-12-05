@@ -140,16 +140,23 @@ def run_track(v: np.ndarray, length: float, theta: float = 1.0, res: float = 1.0
     then give it the best form for the terrain under it. `gate` (optional, bool (k, n)) adds a condition
     that depends on the place: the morph is only asked for when also gate[current form, p] is true. All
     our morph policies are of this form (threshold: gate = None; look-ahead rules: a precomputed gate), so
-    they share this one loop. Time O(MAX_TIME) per scenario, space O(1) beyond v and gate.
+    they share this one loop. Time O(k n + MAX_TIME) per scenario (set-up: best form per pixel and the
+    conversion below, both O(k n) and vectorised; then at most MAX_TIME steps), space O(k n).
+
+    The loop works on Python lists, not on the numpy arrays: one step is a handful of scalar operations,
+    and numpy *scalars* are several times slower than Python floats (same IEEE double arithmetic, so the
+    results are identical); converting once costs O(k n) but makes the replay ~2x faster.
     """
-    best_form = v.argmax(axis=0)
-    last = v.shape[1] - 1
+    best_form = v.argmax(axis=0).tolist()
+    rows = v.tolist()
+    gate = gate.tolist() if gate is not None else None
+    last = len(best_form) - 1
     pos, mode, cooldown, e_prev = 0.0, 0, 0, 0.0
     t_min = length / MAX_V
     for step in range(MAX_TIME):
         p = min(int(round(pos / res)), last)
-        vel = v[mode, p]
-        if cooldown == 0 and e_prev < theta and (gate is None or gate[mode, p]):
+        vel = rows[mode][p]
+        if cooldown == 0 and e_prev < theta and (gate is None or gate[mode][p]):
             new = best_form[p]
             if new != mode:
                 cooldown = COOLDOWN + 1

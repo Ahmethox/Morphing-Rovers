@@ -151,7 +151,9 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     Duke matur ku shkon koha: 95 % ishte te funksioni i shpejtësisë, që në çdo vlerësim normalizonte rreth
     50 000 copa terreni, edhe pse terreni nuk ndryshon kurrë, vetëm format. E ndamë llogaritjen në pjesën
     që varet vetëm nga terreni (llogaritet një herë dhe ruhet) dhe pjesën që varet nga format (prodhimet
-    skalare). Rezultati: 81 ms → 30 ms për vlerësim, me numra identikë (e verifikon një test).
+    skalare). Rezultati: 81 ms → 30 ms për vlerësim, me numra identikë (e verifikon një test). Pastaj cikli
+    i simulimit punon me lista Python në vend të skalarëve numpy (të cilët janë disa herë më të ngadaltë për
+    veprime të vetme): 32 ms → 23 ms, përsëri me rezultate identike.
 15. **Pse nuk i bëtë format simetrike, që shpejtësia të mos varej nga drejtimi?**
     E provuam (Vendimi 16). Një maskë radiale ka vetëm 20 vlera (një për çdo distancë nga qendra), pra
     81 gjene për 4 forma dhe θ. Format radiale më të mira japin 2.293 kundrejt 2.153: format tona janë të mira

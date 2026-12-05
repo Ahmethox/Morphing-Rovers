@@ -64,7 +64,10 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   49 529 terrain patches again on every call although only the forms change. `masks.prepare_patches` now
   computes the terrain part (norms, unit patches) once per track, cached in `Track.velocities`; an
   evaluation of the 30 straight tracks takes **30 ms instead of 81 ms** (2.7×), with identical results
-  (tested).
+  (tested). After that the replay loop was the larger part (22 of ~33 ms): ~12 000 steps of scalar
+  operations on numpy *scalars*, which are several times slower than Python floats. `run_track` now
+  converts v to Python lists once per track and runs the same loop on them: **23 ms instead of 32 ms**
+  per evaluation, bit-identical (0 differences in 1 300 replays against the old loop, all tests pass).
 - **Results (3 000 fast evaluations each, same start, official fitness after the search):**
 
   | method | fast cost | official fitness |
