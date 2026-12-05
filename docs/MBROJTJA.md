@@ -156,3 +156,11 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     81 gjene për 4 forma dhe θ. Format radiale më të mira japin 2.293 kundrejt 2.153: format tona janë të mira
     pikërisht sepse janë të drejtuara sipas terrenit. Për më tepër, një formë radiale del më e mira në 78 % të
     terrenit, kështu që ndërrimi nuk ka më vlerë dhe parashikimi përpara nuk fiton asgjë.
+16. **Cilat janë kufizimet e rezultateve tuaja?**
+    (README, seksioni 6.) (a) Kufijtë 1.835 dhe 1.887 janë të saktë *brenda modelit* (forma të fiksuara, rruga
+    në rrjetin e pikselëve, rregullat zyrtare të ndërrimit); nuk vërtetojnë që asnjë kontrollues tjetër nuk mund
+    të shkojë më poshtë. (b) Simulatori i shpejtë ndjek një rrugë të fiksuar, ndërsa roveri i vërtetë kthehet;
+    prandaj krahasimet e metodave në 4.2 janë krahasime mbi surrogatin, nga një pikë fillestare dhe me një buxhet.
+    (c) Gara vlerëson pikërisht 30 skenarët ku e akorduam zgjidhjen, pra 2.139 nuk është vlerësim për harta
+    të reja. (d) Mostrat janë të vogla (18 drejtime, 10 seed-e): p-vlerat janë të sakta, por madhësia e efektit
+    ka pasiguri. (e) Kohët janë matur në një laptop; krahasojmë *pjerrësitë* me teorinë, jo sekondat.
