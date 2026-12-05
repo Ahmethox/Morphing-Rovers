@@ -441,6 +441,29 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   one official evaluation, O(S · T · c); in all 9 + 42 + 17 + 49 + 44 + 300 ≈ 460 evaluations, ~40 min
   on 8 cores. The order-statistics estimate is a Monte Carlo of R = 20 000 repeats, O(R · n).
 
+## Decision 18 — Code review: one copy of every algorithm, each refactor proven identical
+- **Why:** code that exists in several copies can drift apart, and the student has to explain every copy.
+  A review of `src/` and `scripts/` (searching for repeated code, unused functions and unused imports with
+  small AST scripts) found four duplications; none of the 13 modules has dead functions or unused imports.
+- **What changed, and how each change was verified:**
+
+  | duplication | now | verification |
+  |---|---|---|
+  | official mask bounds (clip to ±100, centre > 0) written by hand in 5 places | `layout.clip_masks`, constants `MASK_BOUND`, `CENTRE_MIN` | test against the old two-line formula |
+  | the (1+1)-ES 1/5-rule loop copied inside `masks.refine_es` | `refine_es` calls `optimizers.one_plus_one_es` | reference test: the old loop and the new call give bit-identical forms and history |
+  | the replay loop in `run_track`, `run_track_lookahead` and `lookahead_information.run_rule` | one loop, `run_track(..., gate=G)`; the other two only build the gate | 1 300 replays old vs new: 0 differences; an independent replay in the tests |
+  | `pickle.load(open(...))` in 11 scripts (file never closed) | `fastsim.load_tracks` | round-trip test; `dp_bound.py` reproduces 2.153 / 1.835 / 1.429 |
+
+  Also: two scripts read θ by hand as `b_out[0] / 10` (now `controller.read_theta`), one script wrote a
+  pickle without closing the file, and `random_search` rounded the integer genes by hand (now
+  `layout.clip_to_bounds`, identical samples). `python tasks.py run` was re-run end to end afterwards.
+- **Speed (same review):** the replay loop now runs on Python lists instead of numpy scalars: one fast
+  evaluation 32 → 23 ms, bit-identical (Decision 4). *Rejected:* computing the velocities of all 30 tracks
+  in one call instead of 30: slower (16–18 ms vs 12–13 ms, the 4 × 49 529 temporaries no longer fit the CPU
+  cache) and not bit-identical (differences of 5·10⁻¹⁶).
+- **Rule we followed:** a refactor is only kept if it is shown to give exactly the same numbers; otherwise
+  every result in this log would have to be re-measured.
+
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):
 - **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);

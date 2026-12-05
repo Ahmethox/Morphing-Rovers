@@ -20,7 +20,7 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
   a statistical comparison of the optimisers over seeds, an ablation and sensitivity study of the submitted
   solution (what each component is worth, how narrow the optimum is, how much of it is luck), and
   theory-vs-measurement checks of every complexity claim.
-* **Design log:** 17 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
+* **Design log:** 18 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
   Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
 
 **Contents:** [1 Problem](#1-problem-definition) · [2 Why it is hard](#2-why-the-problem-is-hard) ·

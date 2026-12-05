@@ -189,3 +189,13 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     *A ishte thjesht fat?* Jo vetëm: 300 pika të rastësishme përreth japin 2.177 ± 0.0085. Sipas statistikës
     së renditjes, më e mira nga 750 tërheqje të pavarura do të ishte rreth 2.150 (modeli u verifikua: më e mira
     nga 300 pikat ishte 2.153, parashikimi 2.152), ndërsa ne kemi 2.139 (4.4 σ nën mesataren). Pra ES-ja ndoqi strukturë të vërtetë (luginën e θ), jo vetëm fatin.
+19. **A keni kod të përsëritur? Si e dini që pastrimi nuk ndryshoi rezultatet?**
+    Bëmë një rishikim të kodit (Vendimi 18) me skripta të vogla që kërkojnë kod të përsëritur, funksione që
+    nuk thirren kurrë dhe importe të papërdorura. Gjetëm katër përsëritje: kufijtë e maskave (5 kopje, tani
+    `layout.clip_masks`), cikli i ES-së brenda `refine_es` (tani thërret `optimizers.one_plus_one_es`), cikli
+    i simulimit të shpejtë në tre vende (tani një cikël me parametrin `gate`) dhe leximi i skedarëve në 11
+    skripta (tani `fastsim.load_tracks`, që e mbyll skedarin). Rregulli ynë: një ndryshim mbahet vetëm nëse
+    jep *saktësisht* të njëjtat numra. E kontrolluam me teste që krahasojnë versionin e vjetër me të riun
+    (p.sh. 1 300 simulime pa asnjë ndryshim, dhe `dp_bound.py` jep përsëri 2.153 / 1.835). Në të njëjtin
+    rishikim simulatori i shpejtë u bë 32 → 23 ms, ndërsa një ide tjetër (të gjitha pistat në një thirrje)
+    u refuzua sepse ishte më e ngadaltë.
