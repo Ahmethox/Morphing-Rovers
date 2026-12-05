@@ -419,14 +419,16 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
     Only the scale of form 0 shows a trend (smaller is clearly worse: 2.18–2.19 below 0.98); the other three
     lines are flat noise between 2.15 and 2.18. So the submitted point is a pit in all six tuned directions,
     and the value a randomly chosen nearby point would get is about 2.16–2.17.
-  - *How lucky is 2.139?* (`scripts/selection_effect.py`.) 60 random points around the submission, all six
-    tuned parameters perturbed at once (θ ± 0.01, gain ± 0.04, every scale × 0.98…1.02), score
-    2.178 ± 0.008 (best 2.162, none ≤ 2.139). If a search only drew independent tickets from this
-    distribution, the expected best of n draws would be μ + σ · E[min of n standard normals] (order
-    statistics, estimated by Monte Carlo): 2.159 for n = 100 and 2.154 for n = 750, the number of official
-    evaluations of Decisions 5 and 10 together. The submission is 0.014 lower, 5 σ below the mean. So the
-    *selection effect alone does not explain it*: the official ES followed structure that random draws do not
-    see (the θ valley, correlations between the parameters), or the lower tail is much heavier than normal.
+  - *How lucky is 2.139?* (`scripts/selection_effect.py`, `docs/img/selection_effect.png`.) 300 random points
+    around the submission, all six tuned parameters perturbed at once (θ ± 0.01, gain ± 0.04, every scale ×
+    0.98…1.02), score 2.177 ± 0.0085 (best 2.153, none ≤ 2.139; a first run with 60 points gave
+    2.178 ± 0.008). If a search only drew independent tickets from this distribution, the expected best of n
+    draws would be μ + σ · E[min of n standard normals] (order statistics, estimated by Monte Carlo):
+    2.155 for n = 100 and 2.150 for n = 750, the number of official evaluations of Decisions 5 and 10
+    together. The model is checked on the sample itself: its best of 300 is 2.1529, the prediction for
+    n = 300 is 2.1521, so the lower tail is *not* heavier than normal. The submission is 0.010 below the
+    best-of-750 prediction and 4.4 σ below the mean. So the *selection effect alone does not explain it*: the official ES followed structure that random draws do not
+    see (the θ valley, correlations between the parameters).
     This corrects the simpler reading of the sensitivity lines above: the pit is narrow, but finding it was
     the search's work, not only luck among many tickets.
 

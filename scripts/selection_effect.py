@@ -9,13 +9,13 @@ the submission, all six officially tuned parameters perturbed at once,
     theta + U(-0.01, 0.01), gain + U(-0.04, 0.04), every mask scale x U(0.98, 1.02),
 score them officially (30 scenarios), estimate mu and sigma, and compare E[min of n] with the submitted
 score for n = the official evaluations of Decisions 5 and 10 (~300 + ~290 + 162).
-Result: E[min of 750] is ~2.154, clearly above 2.139 (5 standard deviations below the mean), so luck among
-independent draws does not explain the submission: the search followed structure (the theta valley) or the
-tail of the distribution is much heavier than normal.
+Result (N = 300, ~23 minutes): the normal model fits (best of the 300 samples 2.153, predicted 2.152, so the
+tail is not heavier than normal), and E[min of 750] is ~2.150, clearly above 2.139 (4.4 standard deviations
+below the mean): luck among independent draws does not explain the submission, the search followed structure.
 Time O(N * S * T * c) for the samples; the Monte Carlo is O(R * n).
 Writes results/selection_effect.csv and docs/img/selection_effect.png.
 
-usage: python scripts/selection_effect.py [N = 60] [seed = 0] [chromosome .npy = results/best_official_es.npy]
+usage: python scripts/selection_effect.py [N = 300] [seed = 0] [chromosome .npy = results/best_official_es.npy]
 """
 import sys, csv, time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
@@ -40,7 +40,7 @@ def perturb(x, rng):
 
 
 if __name__ == "__main__":
-    n_samples = int(sys.argv[1]) if len(sys.argv) > 1 else 60
+    n_samples = int(sys.argv[1]) if len(sys.argv) > 1 else 300
     rng = np.random.default_rng(int(sys.argv[2]) if len(sys.argv) > 2 else 0)
     x = np.load(sys.argv[3] if len(sys.argv) > 3 else "results/best_official_es.npy")
     t0 = time.time()
