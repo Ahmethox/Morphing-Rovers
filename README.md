@@ -282,6 +282,8 @@ switch off *one* component, everything else unchanged (official fitness, all 30 
 The forms matter most, then morphing at all, then *when* to morph. The read-out searched in the last stage has
 no effect (its weights stayed at |w|₁ = 0.01); the last 0.001 came from θ, the gain and the mask scales.
 
+![ablation](docs/img/ablation.png)
+
 Training on a subset of 6 scenarios over-fits (subset 2.248 → 2.213, the other 24 get worse 2.147 → 2.162;
 Decision 11), so the final tuning always uses all 30 scenarios.
 
@@ -555,7 +557,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
 | 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
-| 17 ablation | `ablation.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation.csv` |
+| 17 ablation | `ablation.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation.csv`, `docs/img/ablation.png` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
