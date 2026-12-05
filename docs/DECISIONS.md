@@ -412,6 +412,13 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
     while 0.02–0.03 to either side in gain every θ gives 2.149–2.168 (grid median 2.155). The best grid point
     is the submission itself; only 3 of 49 points are within 0.005 of it. So the ES did find the bottom of
     this trench, and a joint search of the two parameters it tuned finds nothing deeper.
+  - *The other four tuned parameters* (`sensitivity.py --scales`: each mask scale × 0.95 … 1.05, 11 points,
+    44 official evaluations, `docs/img/sensitivity_scales.png`): the same picture in every direction. A 1 %
+    change of any one mask scale costs 0.013–0.034 (form 0: 2.1525 / 2.1615; form 1: 2.1737 / 2.1689;
+    form 2: 2.1728 / 2.1722; form 3: 2.1636 / 2.1681), and none of the 40 other points beats the submission.
+    Only the scale of form 0 shows a trend (smaller is clearly worse: 2.18–2.19 below 0.98); the other three
+    lines are flat noise between 2.15 and 2.18. So the submitted point is a pit in all six tuned directions,
+    and the value a randomly chosen nearby point would get is about 2.16–2.17.
 
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):

@@ -9,6 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import sensitivity  # noqa: E402
 import controller  # noqa: E402
+import layout  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -29,3 +30,11 @@ def test_gain_line(x):
     assert controller.read_gain(y) == 5.5
     assert controller.read_theta(y) == controller.read_theta(x)
     assert np.count_nonzero(y != x) == 1
+
+
+def test_scale_line_changes_one_mask_only(x):
+    y = sensitivity.with_scale(x, 2, 1.03)
+    before, after = layout.masks(x), layout.masks(y)
+    assert np.allclose(after[2], np.clip(before[2] * 1.03, -100, 100))
+    assert np.array_equal(np.delete(after, 2, axis=0), np.delete(before, 2, axis=0))
+    assert controller.read_theta(y) == controller.read_theta(x) and controller.read_gain(y) == controller.read_gain(x)
