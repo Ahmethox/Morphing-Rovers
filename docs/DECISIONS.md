@@ -316,7 +316,10 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   the observed one. Brute force enumerates all C(n+m, n) splits (252 for 5 + 5, 184 756 for 10 + 10).
   Without ties a dynamic programme gives the whole U distribution: take the largest pooled value — if it is
   in the second sample it adds n pairs, otherwise none — so f(n,m)[u] = f(n−1,m)[u] + f(n,m−1)[u−n];
-  O(n²m²) time and space. Tested against the brute force on random samples.
+  O(n²m²) time and space. Tested against the brute force on random samples. Measured
+  (`scripts/stats_scaling.py`, n = m): DP log-log slope 4.13–4.26 (theory 4); enumeration ×4.4–4.8 per
+  extra run (theory: C(2n, n) grows towards ×4, times the n² of computing U) — n = 9 takes 19 s by
+  enumeration and under 1 ms by DP.
 - **Result (10 runs):** ES 2.1139 ± 0.0037, GA 2.1320 ± 0.0052, random search 2.1382 ± 0 (never improves);
   p = 1.1·10⁻⁵ for every pair, the minimum possible with 10 + 10 runs (complete separation). With 5 runs
   the first experiment had already given p = 0.008, the minimum for 5 + 5.

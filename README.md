@@ -9,6 +9,23 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
 **Next step / Hapi i radhës:** Defense preparation: can explain every algorithm and design decision
 <!-- vsi:status:end -->
 
+## Summary
+* **Result:** official fitness **2.139263** (the example chromosome scores 7.985, random search 9.36; 1.0 would
+  be perfect). 26 of the 30 samples are collected. Submission: `submission/morphing-rovers.json`.
+* **How:** a steering controller written by hand into the network weights, rover forms designed by a
+  clustering of the terrain (velocity k-means), a 75×-faster 1-D simulator for the search, and a
+  multi-fidelity (1+1)-ES that makes the final decisions on the exact official simulator.
+* **Analysis:** exact lower bounds (Dijkstra for steering, dynamic programming for the morph timing), a
+  measured explanation of why surrogate models stop helping (the objective is rough at the 0.01 % scale),
+  a statistical comparison of the optimisers over seeds, and theory-vs-measurement checks of every
+  complexity claim.
+* **Design log:** 16 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
+  Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
+
+**Contents:** [1 Problem](#1-problem-definition) · [2 Why it is hard](#2-why-the-problem-is-hard) ·
+[3 Algorithms](#3-algorithms) · [4 Experiments](#4-experiments-and-results) · [5 Conclusions](#5-conclusions) ·
+[Tools](#tools-used) · [Layout](#repository-layout) · [Reproducing](#reproducing-the-results)
+
 ## Quick start
 ```bash
 python tasks.py start     # data, tests, first run, charts, report, progress
@@ -216,6 +233,21 @@ O(S · (T · c + L/res) + inner_evals · cost(m) + S · T · c); space O(n + Σ 
 
 ![trust region](docs/img/diag_trust_region.png)
 
+#### 3.13 Exact Mann-Whitney test by dynamic programming — `stats.mann_whitney_p`, `stats.u_counts`
+Used to compare stochastic optimisers over seeds (Decision 15). Under "no difference" every split of the
+pooled n + m results into groups of n and m is equally likely; the p-value is the share of splits whose
+statistic U (pairs a_i < b_j) is at least as extreme as the observed one.
+```
+u_counts(n, m):                                  # how many splits give U = 0, 1, ..., n·m
+    if n = 0 or m = 0: return [1]
+    f ← u_counts(n−1, m)                          # largest value in sample a: adds 0 pairs
+    g ← u_counts(n, m−1) shifted right by n       # largest value in sample b: adds n pairs
+    return f + g                                  (memoised)
+p = Σ counts[u] over |u − nm/2| ≥ |U − nm/2|  /  C(n+m, n)
+```
+Time and space O(n²m²) instead of O(C(n+m, n)·n·m) for enumerating the splits (used only when there are
+ties). Measured: slope 4.1–4.3 on log-log for n = m, versus ×4.4–4.8 per extra run for enumeration (4.4).
+
 ### 4. Experiments and results
 All numbers are the official fitness (mean over the 30 scenarios, lower is better, 1.0 = ideal), measured on
 a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -366,6 +398,10 @@ log(size) (slope 1 = linear; ranges over three runs — small inputs take micro-
 | `fastsim.optimal_schedule_steps` (L pixels) | O(L·k·9) | 0.92–1.09 | linear, as the DP table has L·k·9 cells |
 | `pathplan.dijkstra` (V nodes, 8V edges) | O((V+E) log V) | 1.02–1.12 | the log factor is too small to see in this range |
 | official evaluation (S scenarios, 1 process) | O(S·T·c) | 1.00–1.01 | ~1.2 s per scenario; 8 processes: 30 scenarios in ~9 s |
+| `stats.u_counts` (DP, n = m) | O(n²m²) = O(n⁴) | 4.13–4.26 | the table has n·m cells per (n, m) sub-problem (`scripts/stats_scaling.py`) |
+| Mann-Whitney by enumeration (n = m) | O(C(2n, n)·n²) | ×4.4–4.8 per +1 in n | exponential: a straight line on a log-linear plot; n = 9 takes 19 s, the DP under 1 ms |
+
+![Mann-Whitney scaling](docs/img/stats_scaling.png)
 
 #### 4.5 Automatic results table (`python tasks.py run --budget 60`)
 How to read it:
@@ -452,7 +488,7 @@ contains.
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 130 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
+| `tests/` | 131 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
