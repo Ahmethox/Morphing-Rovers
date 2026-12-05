@@ -164,3 +164,11 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     (c) Gara vlerëson pikërisht 30 skenarët ku e akorduam zgjidhjen, pra 2.139 nuk është vlerësim për harta
     të reja. (d) Mostrat janë të vogla (18 drejtime, 10 seed-e): p-vlerat janë të sakta, por madhësia e efektit
     ka pasiguri. (e) Kohët janë matur në një laptop; krahasojmë *pjerrësitë* me teorinë, jo sekondat.
+17. **Cila pjesë e zgjidhjes kontribuon më shumë?**
+    E matëm me një studim ablacioni (Vendimi 17, `scripts/ablation.py`): nisemi nga zgjidhja finale dhe
+    fikim *një* komponent, gjithçka tjetër e pandryshuar. Pa format e kërkuara (maska të gjitha 1): 2.684
+    (+0.55); pa ndërrim forme fare: 2.523 (+0.38); ndërrim sa herë lejohet, pa prag: 2.217 (+0.08); fitimi i
+    drejtimit ×2 ose ×0.5: +0.07 / +0.04. Pra format janë pjesa më e rëndësishme, pastaj vetë ndërrimi, pastaj
+    *koha* e ndërrimit. Gjetëm edhe diçka të ndershme për ta thënë: lexuesi me veçori të rastësishme
+    (Vendimi 9), edhe pse ishte pjesë e kërkimit final, nuk ka asnjë efekt (pesha |w|₁ = 0.01, rezultati
+    identik pa të). Përmirësimi i fundit erdhi nga θ, fitimi dhe shkallët e maskave.

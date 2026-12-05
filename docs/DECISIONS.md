@@ -354,6 +354,35 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   convolutions.
 - **Complexity:** expanding 80 ring values to 4 masks O(4·121); the rest as Decision 4.
 
+## Decision 17 — Ablation: which components of the final solution actually matter?
+- **Why:** the progress table (README 4.1) shows the components in the order they were *added*, so each one
+  is judged only next to the earlier ones. An ablation answers the opposite question: starting from the final
+  chromosome, how much does the fitness drop when *one* component is switched off and everything else stays?
+- **What:** `scripts/ablation.py`, one official evaluation (all 30 scenarios) per variant, ~2 minutes in all.
+
+  | variant (everything else as submitted) | official fitness | change |
+  |---|---|---|
+  | full solution | 2.1393 | — |
+  | random-feature morph read-out off (38 weights → 0) | 2.1393 | **0** (identical to all digits) |
+  | threshold θ = 0.35 from the GA instead of the tuned 0.343 | 2.1483 | +0.009 |
+  | forms before the fast-simulator and official search (k-means + surrogate ES) | 2.1707 | +0.032 |
+  | steering gain × 0.5 | 2.1831 | +0.044 |
+  | steering gain × 2 | 2.2103 | +0.071 |
+  | morph whenever the cooldown allows (no threshold) | 2.2171 | +0.078 |
+  | never morph (always form 0) | 2.5226 | +0.383 |
+  | all four forms = all-ones masks | 2.6843 | +0.545 |
+
+- **Result:** the forms are the most important part (+0.55 without them; even the unsearched k-means forms
+  keep 94 % of the gain), then morphing at all (+0.38), then *when* to morph (+0.08 for the greedy rule),
+  then the steering gain. The random-feature read-out of Decision 9, although its 38 weights were part of the
+  final 44-parameter ES (Decision 10), has **no effect**: its weights stayed tiny (|w|₁ = 0.01), so out[0]
+  never changes sign because of it. The last improvement 2.1403 → 2.1393 therefore came from θ, the gain and
+  the mask scales. We keep the read-out in the chromosome (removing it changes nothing) but state it here, so
+  that no one credits the submitted score to it.
+- **Sensitivity:** changing θ by only 0.007 costs 0.009, and halving or doubling the gain costs 0.04–0.07:
+  the tuned values sit in a narrow valley, in line with the roughness measured in Decision 13.
+- **Complexity:** V variants × one official evaluation, O(V · S · T · c), here V = 9.
+
 ## Finding — why 4 samples are missed
 Checked with the best solution (official fitness 2.139):
 - **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);

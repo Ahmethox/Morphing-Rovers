@@ -19,7 +19,7 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
   measured explanation of why surrogate models stop helping (the objective is rough at the 0.01 % scale),
   a statistical comparison of the optimisers over seeds, and theory-vs-measurement checks of every
   complexity claim.
-* **Design log:** 16 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
+* **Design log:** 17 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
   Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
 
 **Contents:** [1 Problem](#1-problem-definition) · [2 Why it is hard](#2-why-the-problem-is-hard) ·
@@ -264,6 +264,23 @@ a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](
 | + morph threshold, GA on the fast simulator | morph only when slow (θ ≈ 0.35) | 2.167 |
 | + official fine tuning (6 parameters) | multi-fidelity (1+1)-ES, 299 evaluations | 2.140 |
 | + long official ES (44 parameters) | incl. random-feature morph read-out, ~290 evaluations | **2.139** |
+
+**Ablation** (`scripts/ablation.py`, Decision 17): the opposite view: start from the final solution and
+switch off *one* component, everything else unchanged (official fitness, all 30 scenarios).
+
+| switched off / reset | fitness | change |
+|---|---|---|
+| nothing (submitted) | 2.1393 | — |
+| random-feature morph read-out (38 weights → 0) | 2.1393 | 0 |
+| tuned θ → 0.35 from the GA | 2.1483 | +0.009 |
+| searched forms → k-means + surrogate-ES forms | 2.1707 | +0.032 |
+| steering gain × 0.5 / × 2 | 2.1831 / 2.2103 | +0.044 / +0.071 |
+| threshold → morph whenever allowed | 2.2171 | +0.078 |
+| morphing → never morph | 2.5226 | +0.383 |
+| forms → all-ones masks | 2.6843 | +0.545 |
+
+The forms matter most, then morphing at all, then *when* to morph. The read-out searched in the last stage has
+no effect (its weights stayed at |w|₁ = 0.01); the last 0.001 came from θ, the gain and the mask scales.
 
 Training on a subset of 6 scenarios over-fits (subset 2.248 → 2.213, the other 24 get worse 2.147 → 2.162;
 Decision 11), so the final tuning always uses all 30 scenarios.
@@ -514,7 +531,7 @@ What the numbers above do **not** show, and why:
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 140 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 147 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -538,6 +555,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 13 trust region, roughness | `trust_region_official.py`, `roughness.py results/best_tuned.npy` | → `trust_region_best.npy`, `docs/img/roughness.png` |
 | 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
+| 17 ablation | `ablation.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation.csv` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
