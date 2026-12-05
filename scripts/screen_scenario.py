@@ -29,8 +29,7 @@ if __name__ == "__main__":
     def perturb():
         y = x0.copy()
         forms = forms0 * (1 + eps * rng.standard_normal(forms0.shape))
-        forms = np.clip(forms, -100, 100)
-        forms[:, 5, 5] = np.maximum(forms[:, 5, 5], 1e-16)
+        forms = layout.clip_masks(forms)
         layout.set_masks(y, forms)
         return y
 

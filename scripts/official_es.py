@@ -29,7 +29,7 @@ if __name__ == "__main__":
         theta = theta0 + 0.05 * q[0]
         gain = gain0 + 0.5 * q[1]
         forms = forms0 * (1 + 0.05 * q[2:6])[:, None, None]
-        forms = np.clip(forms, -100, 100); forms[:, 5, 5] = np.maximum(forms[:, 5, 5], 1e-16)
+        forms = layout.clip_masks(forms)
         y = base.copy()
         layout.set_masks(y, forms)
         layout.get_block(y, "w_out")[1, 0] = gain

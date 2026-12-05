@@ -158,8 +158,7 @@ def tune_official(udp, budget_seconds, meter, rng, start_forms=None, start_theta
 
     def build(p):
         forms = start_forms * p[2:6, None, None]
-        forms = np.clip(forms, -100, 100)
-        forms[:, 5, 5] = np.maximum(forms[:, 5, 5], 1e-16)
+        forms = layout.clip_masks(forms)
         return controller.steering_chromosome(forms=forms, gain=p[1], theta=p[0])
 
     p0 = np.array([start_theta, 4.0, 1, 1, 1, 1])

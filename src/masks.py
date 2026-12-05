@@ -30,6 +30,7 @@ from __future__ import annotations
 import numpy as np
 import torch
 
+import layout
 from evaluate import ALL_SCENARIOS, scenario_positions
 
 EPS_C = 0.03 ** 2          # same constant as the official velocity function
@@ -149,8 +150,7 @@ def refine_es(forms: np.ndarray, patches: np.ndarray, iterations: int = 2000, si
         if meter is not None:
             meter.count()
         child = best + sigma * rng.standard_normal(best.shape)
-        child = np.clip(child, -100, 100)
-        child[:, 5, 5] = np.maximum(child[:, 5, 5], 1e-16)        # centre bound of the official problem
+        child = layout.clip_masks(child)
         cost = surrogate_cost(child, patches)
         if cost <= best_cost:
             best, best_cost, sigma = child, cost, sigma * up

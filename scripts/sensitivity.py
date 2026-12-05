@@ -42,8 +42,7 @@ def with_scale(x, form, scale):
     """Copy of x with mask `form` multiplied by `scale` (official bounds kept, centre value > 0)."""
     y = np.array(x, dtype=float)
     forms = layout.masks(y).copy()
-    forms[form] = np.clip(forms[form] * scale, -100, 100)
-    forms[form, 5, 5] = max(forms[form, 5, 5], 1e-16)
+    forms[form] = layout.clip_masks(forms[form] * scale)
     layout.set_masks(y, forms)
     return y
 

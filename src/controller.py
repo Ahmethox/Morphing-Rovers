@@ -91,8 +91,8 @@ def shape_vector(x) -> np.ndarray:
 
 def shape_bounds() -> tuple[np.ndarray, np.ndarray]:
     """Official mask bounds [-100, 100] (centre value > 0) and theta in [0, 1]."""
-    lower, upper = np.full(SHAPE_GENES, -100.0), np.full(SHAPE_GENES, 100.0)
-    lower[layout.MASK_CENTRES] = 1e-16
+    lower, upper = np.full(SHAPE_GENES, -layout.MASK_BOUND), np.full(SHAPE_GENES, layout.MASK_BOUND)
+    lower[layout.MASK_CENTRES] = layout.CENTRE_MIN
     lower[-1], upper[-1] = 0.0, 1.0
     return lower, upper
 

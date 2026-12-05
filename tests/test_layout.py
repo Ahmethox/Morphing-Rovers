@@ -45,3 +45,15 @@ def test_zeros_is_inside_the_bounds():
     x = layout.zeros()
     assert np.all(lower <= x) and np.all(x <= upper)
     assert np.array_equal(layout.clip_to_bounds(x * 1000, lower, upper) <= upper, np.ones_like(x, bool))
+
+
+def test_clip_masks_matches_the_official_mask_bounds():
+    rng = np.random.default_rng(0)
+    forms = rng.normal(0, 150, (4, 11, 11))
+    forms[2, 5, 5] = -3.0
+    old = np.clip(forms, -100, 100)                       # the formula used before the helper existed
+    old[:, 5, 5] = np.maximum(old[:, 5, 5], 1e-16)
+    before = forms.copy()
+    assert np.array_equal(layout.clip_masks(forms), old)
+    assert np.array_equal(forms, before)                  # the input is not changed
+    assert layout.clip_masks(forms[1]).shape == (11, 11)  # one mask works too

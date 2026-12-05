@@ -72,12 +72,22 @@ INDEX, CHROMOSOME_SIZE = _build_index()
 NUM_BIASES = sum(int(np.prod(s)) for _, s in BIAS_BLOCKS)        # 146
 NUM_WEIGHTS = sum(int(np.prod(s)) for _, s in WEIGHT_BLOCKS)     # 18 496
 MASK_CENTRES = [INDEX[f"mask{m}"][0] + (MASK_SIZE * MASK_SIZE) // 2 for m in range(NUM_MODES)]
+MASK_BOUND = 100.0      # official bounds of every mask value: [-100, 100]
+CENTRE_MIN = 1e-16      # the centre value of a mask must be > 0 (official lower bound)
+
+
+def clip_masks(forms) -> np.ndarray:
+    """Copy of (k, 11, 11) masks (or one 11x11 mask) inside the official bounds: values in [-100, 100],
+    centre > 0. Every search step that changes masks goes through here."""
+    out = np.clip(np.asarray(forms, dtype=float), -MASK_BOUND, MASK_BOUND)
+    out[..., MASK_SIZE // 2, MASK_SIZE // 2] = np.maximum(out[..., MASK_SIZE // 2, MASK_SIZE // 2], CENTRE_MIN)
+    return out
 
 
 def zeros() -> np.ndarray:
     """An all-zero chromosome with valid hyper-parameters (max pooling, sigmoid everywhere)."""
     x = np.zeros(CHROMOSOME_SIZE)
-    for c in MASK_CENTRES:          # mask centres must be >= 1e-16
+    for c in MASK_CENTRES:          # mask centres must be >= CENTRE_MIN
         x[c] = 1.0
     return x
 
