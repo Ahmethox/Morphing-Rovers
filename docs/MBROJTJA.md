@@ -30,6 +30,7 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 | 9. Pista nga rruga reale + zonë besimi | Simulatori i shpejtë vetëm afër zgjidhjes, çdo hap verifikohet zyrtarisht (Vendimet 12–13). Asnjë hap nuk u pranua. | negativ |
 | 10. Matja e ashpërsisë | Ndryshim 0.01 % i gjeneve e lëviz rezultatin 0.002–0.003: funksioni është "shkallë" shumë e imët. | shpjegon pse |
 | 11. Parashikimi përpara (look-ahead) | Ndërrim vetëm kur forma e re është më e mirë edhe 32 px përpara: −10 % në simulatorin e shpejtë, por rrjeti nuk e llogarit dot me lexim linear (Vendimi 14). | punë e ardhshme |
+| 12. Ablacion + ndjeshmëri | Fikim një komponent në kohë: format +0.55, ndërrimi +0.38, koha e ndërrimit +0.08; lexuesi me veçori të rastësishme 0. Zgjidhja është një "gropë" e ngushtë: 0.5–1 % ndryshim i fitimit kushton 0.01–0.03 (Vendimi 17). | çfarë ka rëndësi |
 
 ---
 
