@@ -2,7 +2,7 @@
 
 usage: python scripts/optimise_masks_fastsim.py <method: es|ga|rs> <evaluations> <seed>
 """
-import sys, time, pickle
+import sys, time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, fastsim, optimizers
@@ -10,7 +10,7 @@ from evaluate import Evaluator
 
 if __name__ == "__main__":
     method, evals, seed = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    tracks = pickle.load(open("results/tracks.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/tracks.pkl")
     forms0 = np.load("results/refined_forms.npy")
     z0 = np.append(forms0.reshape(-1), 0.35)                  # genes: 484 mask values + theta
     lower, upper = controller.shape_bounds()                  # mask bounds, theta in [0, 1]

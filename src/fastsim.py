@@ -24,6 +24,8 @@ whole pixels along the segment. tests/test_fastsim.py checks the gap to the offi
 
 from __future__ import annotations
 
+import pickle
+
 import numpy as np
 import torch
 
@@ -56,6 +58,12 @@ class Track:
         state = dict(self.__dict__)
         state.pop("_prepared", None)
         return state
+
+
+def load_tracks(path: str = "results/tracks.pkl") -> list:
+    """Tracks saved by an earlier run (build_tracks / build_tracks_from_rollouts), file closed after reading."""
+    with open(path, "rb") as fh:
+        return pickle.load(fh)
 
 
 def build_tracks(udp, scenarios=ALL_SCENARIOS) -> list[Track]:

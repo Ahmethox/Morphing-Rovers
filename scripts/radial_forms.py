@@ -8,7 +8,7 @@ every direction. Here we measure what that symmetry costs and what it would buy:
     3. for the best radial forms: threshold policy, look-ahead rule (+-8/16/32 px), DP bound
 usage: python scripts/radial_forms.py [evaluations=2000] [seeds=2]
 """
-import sys, pickle
+import sys
 from concurrent.futures import ProcessPoolExecutor
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
@@ -33,7 +33,7 @@ def ring_means(forms):
 
 def optimise(args):
     evals, seed = args
-    tracks = pickle.load(open("results/tracks.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/tracks.pkl")
     x = np.load("results/best_tuned.npy")
     z0 = np.append(ring_means(controller.shape_forms(controller.shape_vector(x))).reshape(-1),
                    controller.read_theta(x))
@@ -49,7 +49,7 @@ def optimise(args):
 if __name__ == "__main__":
     evals = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
     seeds = int(sys.argv[2]) if len(sys.argv) > 2 else 2
-    tracks = pickle.load(open("results/tracks.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/tracks.pkl")
     x = np.load("results/best_tuned.npy")
     forms = controller.shape_forms(controller.shape_vector(x))
     thetas = np.arange(0.0, 1.0, 0.05)

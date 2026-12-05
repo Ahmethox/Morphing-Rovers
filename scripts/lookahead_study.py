@@ -12,7 +12,7 @@ Writes results/lookahead.csv and docs/img/lookahead.png.
 
 usage: python scripts/lookahead_study.py [chromosome .npy = results/best_tuned.npy]
 """
-import sys, csv, pickle
+import sys, csv
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import matplotlib
@@ -53,7 +53,7 @@ THETAS = np.round(np.arange(0.1, 1.001, 0.05), 2)
 if __name__ == "__main__":
     x = np.load(sys.argv[1] if len(sys.argv) > 1 else "results/best_tuned.npy")
     forms = controller.shape_forms(controller.shape_vector(x))
-    tracks = pickle.load(open("results/tracks.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/tracks.pkl")
     V = [(velocity_matrix(forms, tr.patches), tr.length) for tr in tracks]
     dp = np.mean([min(fastsim.optimal_schedule_steps(v, L), fastsim.MAX_TIME) / (L / fastsim.MAX_V)
                   for v, L in V])

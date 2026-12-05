@@ -14,7 +14,7 @@ Writes nothing; prints the table used in docs/DECISIONS.md. Takes ~2 minutes.
 
 usage: python scripts/lookahead_information.py [chromosome .npy = results/best_tuned.npy]
 """
-import sys, pickle
+import sys
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import torch
@@ -97,7 +97,7 @@ if __name__ == "__main__":
     x = np.load(sys.argv[1] if len(sys.argv) > 1 else "results/best_tuned.npy")
     forms = controller.shape_forms(controller.shape_vector(x))
     udp = esa_problem.load_udp("morphing-rovers")
-    tracks = pickle.load(open("results/tracks.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/tracks.pkl")
     V = [(velocity_matrix(forms, tr.patches), tr.length) for tr in tracks]
     targets = [window_means(v, HALF) for v, _ in V]
     true = min(np.mean([run_rule(v, L, t, th) for (v, L), t in zip(V, targets)])

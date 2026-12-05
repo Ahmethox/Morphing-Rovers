@@ -3,7 +3,7 @@ import time, pickle
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-import esa_problem, fastsim, layout
+import controller, esa_problem, fastsim, layout
 from evaluate import Evaluator, ALL_SCENARIOS
 
 def build(sc):
@@ -15,10 +15,11 @@ if __name__ == "__main__":
     t = time.time()
     with ProcessPoolExecutor(7) as pool:
         tracks = list(pool.map(build, ALL_SCENARIOS))
-    pickle.dump(tracks, open("results/rollout_tracks_q.pkl", "wb"))
+    with open("results/rollout_tracks_q.pkl", "wb") as fh:
+        pickle.dump(tracks, fh)
     print(f"rollout tracks built in {time.time()-t:.0f}s", flush=True)
-    straight = pickle.load(open("results/tracks.pkl", "rb"))
-    x = np.load("results/best_tuned.npy"); F = layout.masks(x).copy(); th = float(layout.get_block(x, "b_out")[0] / 10)
+    straight = fastsim.load_tracks("results/tracks.pkl")
+    x = np.load("results/best_tuned.npy"); F = layout.masks(x).copy(); th = controller.read_theta(x)
     with Evaluator() as ev:
         real = ev.scores(x)
     for name, T in [("straight", straight), ("rollout", tracks)]:

@@ -99,3 +99,16 @@ def test_track_velocity_cache_is_exact_and_not_pickled():
     assert np.array_equal(tr.velocities(forms * 2), velocity_matrix(forms * 2, tr.patches))   # cache reused
     copy = pickle.loads(pickle.dumps(tr))
     assert "_prepared" not in copy.__dict__ and np.array_equal(copy.velocities(forms), first)
+
+
+def test_load_tracks_round_trip(tmp_path):
+    import pickle
+    rng = np.random.default_rng(3)
+    tracks = [fastsim.Track(20.0, rng.normal(1, 3, (21, 11, 11))) for _ in range(2)]
+    forms = rng.normal(1, 3, (4, 11, 11))
+    tracks[0].velocities(forms)                          # fills the cache, which must not be saved
+    with open(tmp_path / "t.pkl", "wb") as fh:
+        pickle.dump(tracks, fh)
+    loaded = fastsim.load_tracks(str(tmp_path / "t.pkl"))
+    assert [t.length for t in loaded] == [t.length for t in tracks]
+    assert np.array_equal(loaded[0].velocities(forms), tracks[0].velocities(forms))

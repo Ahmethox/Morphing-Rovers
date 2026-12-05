@@ -9,7 +9,7 @@ from the no-cooldown rover (it gets furthest in 500 steps), so the DP score stay
 
 usage: python scripts/dp_bound.py [chromosome .npy = results/best_tuned.npy]
 """
-import sys, time, pickle
+import sys, time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, fastsim
@@ -18,7 +18,7 @@ from masks import velocity_matrix
 if __name__ == "__main__":
     x = np.load(sys.argv[1] if len(sys.argv) > 1 else "results/best_tuned.npy")
     forms, theta = controller.shape_forms(controller.shape_vector(x)), controller.read_theta(x)
-    tracks = pickle.load(open("results/tracks.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/tracks.pkl")
     t = time.time()
     rows, unreached = [], 0
     for tr in tracks:

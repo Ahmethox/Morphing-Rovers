@@ -2,7 +2,7 @@
 
 usage: python scripts/rollout_track_search.py <evaluations> <checkpoint every> <seed>
 """
-import sys, time, pickle
+import sys, time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import controller, fastsim, optimizers
@@ -10,7 +10,7 @@ from evaluate import Evaluator
 
 if __name__ == "__main__":
     evals, every, seed = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
-    tracks = pickle.load(open("results/rollout_tracks_q.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/rollout_tracks_q.pkl")
     x0 = np.load("results/best_tuned.npy")
     gain0 = controller.read_gain(x0)
     z0 = controller.shape_vector(x0)

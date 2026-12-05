@@ -11,7 +11,7 @@ Writes results/compare_seeds.csv and docs/img/compare_seeds.png.
 
 usage: python scripts/compare_seeds.py [evaluations=2000] [runs=5]
 """
-import sys, csv, pickle, itertools
+import sys, csv, itertools
 from functools import partial
 from concurrent.futures import ProcessPoolExecutor
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
@@ -27,7 +27,7 @@ STEP = {"random search": 1.0, "(1+1)-ES": 0.5, "ES + restarts": 0.5, "GA": 1.0} 
 
 def one_run(args):
     method, evals, seed = args
-    tracks = pickle.load(open("results/tracks.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/tracks.pkl")
     z0 = np.append(np.load("results/refined_forms.npy").reshape(-1), 0.35)
     lower, upper = controller.shape_bounds()
     f = lambda z: fastsim.cost(controller.shape_forms(z), tracks, z[-1])

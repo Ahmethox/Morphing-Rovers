@@ -2,10 +2,10 @@
 
 usage: python scripts/morph_policy.py <evaluations> <feature seed> [conv_scale] [smooth 0/1]
 """
-import sys, time, pickle
+import sys, time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np, torch
-import esa_problem, layout, masks, morphpolicy, optimizers
+import controller, esa_problem, fastsim, layout, masks, morphpolicy, optimizers
 from evaluate import Evaluator
 
 if __name__ == "__main__":
@@ -16,14 +16,14 @@ if __name__ == "__main__":
     conv_scale = float(sys.argv[3]) if len(sys.argv) > 3 else 8.0
     smooth = len(sys.argv) > 4 and sys.argv[4] == '1'
     x = morphpolicy.random_feature_chromosome(x0, seed=seed, conv_scale=conv_scale, smooth=smooth)
-    tracks = pickle.load(open("results/tracks.pkl", "rb"))
+    tracks = fastsim.load_tracks("results/tracks.pkl")
     t = time.time()
     phis = morphpolicy.feature_tracks(udp, x)
     print(f"feature tracks: {time.time()-t:.0f}s; phi std {np.concatenate(phis).std(0).mean():.3f}", flush=True)
     forms = layout.masks(x0).copy()
     V = [masks.velocity_matrix(forms, tr.patches) for tr in tracks]
     L = [tr.length for tr in tracks]
-    theta = float(layout.get_block(x0, "b_out")[0] / 10)
+    theta = controller.read_theta(x0)
     p0 = np.zeros(40); p0[38] = 10.0; p0[39] = 10.0 * theta        # = the threshold policy
     f = lambda p: morphpolicy.cost(p, V, L, phis)
     lower, upper = np.full(40, -100.0), np.full(40, 100.0)
