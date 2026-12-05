@@ -6,7 +6,7 @@ seeds: here every method runs R times from the same start (k-means refined forms
 same evaluation budget, the runs in parallel processes. We report mean ± standard deviation of the final
 fast cost, a convergence plot (median and min-max band of the best-so-far curve) and, for every pair of
 methods, the exact two-sided Mann-Whitney U test (src/stats.py: rank test, no normality assumption,
-computed by enumerating all splits, so no statistics library is needed).
+computed exactly by dynamic programming over the rank sums, so no statistics library is needed).
 Writes results/compare_seeds.csv and docs/img/compare_seeds.png.
 
 usage: python scripts/compare_seeds.py [evaluations=2000] [runs=5]
