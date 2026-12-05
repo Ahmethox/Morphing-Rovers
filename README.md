@@ -561,7 +561,7 @@ What the numbers above do **not** show, and why:
    Where we did tune on a subset, the other scenarios got worse (conclusion 5), and the submitted point is a
    narrow pit: a 2 % change of the steering gain costs 0.03 (sensitivity lines in 4.1, Decision 17).
 4. **Small samples in the analysis.** The roughness statement (Decision 13) rests on 18 random directions per
-   point, the seed comparison on 10 runs per method; the exact tests make the p-values valid for those
+   point, the seed comparison on 10 runs per method, the luck-or-search estimate on 300 random points; the exact tests make the p-values valid for those
    samples, but the effect sizes come with the uncertainty of small samples.
 5. **Timings are from one machine.** All running times (4.4) were measured on one Windows laptop with Python
    overhead included; the *slopes* (growth with the input size) are what we compare with the theory, and they
