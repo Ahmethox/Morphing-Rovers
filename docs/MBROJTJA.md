@@ -26,11 +26,12 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 | 5. Akordim zyrtar (multi-fidelity) | 6 parametra (θ, fitimi i drejtimit, shkalla e çdo maske) me simulatorin zyrtar. | **2.140** |
 | 6. Kufijtë (Dijkstra, DP) | Sa mund të fitojmë akoma? Dijkstra: me drejtim më të zgjuar 1.887; DP: me kohë optimale ndërrimi 1.835. | analizë |
 | 7. Imitim (DAgger) / politikë me veçori të rastësishme | Provuam t'i mësojmë rrjetit drejtimin dhe ndërrimin nga terreni. Nuk e kaluan 2.140 — rezultat negativ i dokumentuar. | 2.19 / 2.17 |
-| 8. ES direkt në objektivin zyrtar | 44 parametra (θ, fitimi, 4 shkallë maskash, 38 pesha të daljes), kërkim i gjatë me simulatorin zyrtar mbi të 30 skenarët. | **2.1393** (dorëzuar) |
+| 8. ES direkt në objektivin zyrtar | 44 parametra (θ, fitimi, 4 shkallë maskash, 38 pesha të daljes), kërkim i gjatë me simulatorin zyrtar mbi të 30 skenarët. | 2.1393 |
 | 9. Pista nga rruga reale + zonë besimi | Simulatori i shpejtë vetëm afër zgjidhjes, çdo hap verifikohet zyrtarisht (Vendimet 12–13). Asnjë hap nuk u pranua. | negativ |
 | 10. Matja e ashpërsisë | Ndryshim 0.01 % i gjeneve e lëviz rezultatin 0.002–0.003: funksioni është "shkallë" shumë e imët. | shpjegon pse |
 | 11. Parashikimi përpara (look-ahead) | Ndërrim vetëm kur forma e re është më e mirë edhe 32 px përpara: −10 % në simulatorin e shpejtë, por rrjeti nuk e llogarit dot me lexim linear (Vendimi 14). | punë e ardhshme |
 | 12. Ablacion + ndjeshmëri | Fikim një komponent në kohë: format +0.55, ndërrimi +0.38, koha e ndërrimit +0.08; lexuesi me veçori të rastësishme 0. Zgjidhja është një "gropë" e ngushtë: 0.5–1 % ndryshim i fitimit kushton 0.01–0.03; 300 pika të rastësishme përreth japin 2.177 ± 0.0085, pra 2.139 (4.4 σ) nuk është vetëm fat (Vendimi 17). | çfarë ka rëndësi |
+| 13. Drejtim në fund (terminal guidance) | Afër mostrës roveri synon 14° anash saj dhe mbërrin me një kthesë, jo drejt. Kështu mbledh mostrën e hartës 5/5, që ndodhet 1.6 px jashtë zonës së lejuar (Vendimi 19). | **2.1253** (dorëzuar) |
 
 ---
 
@@ -114,11 +115,12 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 7. **Si e dini që kodi është korrekt?**
    Testet: struktura e kromozomit kundrejt rrjetit zyrtar, funksioni i shpejtësisë kundrejt atij zyrtar,
    Dijkstra dhe DP kundrejt brute force, optimizuesit mbi funksionin sferë. `python tasks.py test`.
-8. **Pse roveri nuk i arrin 4 mostra?**
-   Tri prej tyre kanë rrugë shumë të gjata (T_min > 200 hapa): me shpejtësi mesatare ~0.6 nuk mjaftojnë 500
-   hapat. E katërta (harta 5, skenari 5) është rast i veçantë: mostra ndodhet 1.6 piksel *jashtë* zonës që kodi
-   zyrtar e lejon (x ≤ 2748). Kodi kontrollon "doli nga harta?" para "arriti mostrën?", kështu që roveri duhet të
-   ndalet në një rrip prej ~4.4 pikselësh. Roveri ynë arriti 2.2 piksel nga mostra, por në anën e gabuar të kufirit.
+8. **Pse roveri nuk i arrin 3 mostra?**
+   Të tria kanë rrugë shumë të gjata (T_min > 200 hapa): me shpejtësi mesatare ~0.6 nuk mjaftojnë 500 hapat.
+   Më parë humbnim edhe një të katërt (harta 5, skenari 5), që është rast i veçantë: mostra ndodhet 1.6 piksel
+   *jashtë* zonës që kodi zyrtar e lejon (x ≤ 2748). Kodi kontrollon "doli nga harta?" para "arriti mostrën?",
+   kështu që roveri duhet të ndalet në një rrip prej ~4.4 pikselësh. Roveri ynë arrinte 2.2 piksel nga mostra,
+   por në anën e gabuar të kufirit. Tani e mbledhim me drejtimin në fund (pyetja 20, Vendimi 19).
 9. **Si e gjetët këtë?**
    Duke krahasuar distancën përfundimtare (2.2 px, pra brenda rrezes 6 px) me rezultatin zyrtar ("nuk arriti"),
    dhe pastaj duke lexuar rendin e kontrolleve në `run_single_scenario` dhe kufijtë e hartës.
@@ -177,7 +179,7 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     identik pa të). Përmirësimi i fundit erdhi nga θ, fitimi dhe shkallët e maskave.
     Për skenarë të veçantë pamja është e përzier: ndërrimi i formës ka më shumë rëndësi në hartat 3–5 (deri në
     +1.57 në hartën 5/4), por pa ndërrim roveri del *më mirë* në 6 nga 30 skenarë, dhe rregulli "ndërro sa herë
-    lejohet" e mbledh mostrën e hartës 5/5 që ne e humbasim. Një kromozom i vetëm duhet të shërbejë për të 30
+    lejohet" e mbledh mostrën e hartës 5/5 që ne e humbisnim para Vendimit 19. Një kromozom i vetëm duhet të shërbejë për të 30
     skenarët, prandaj zgjidhja jonë është kompromisi më i mirë, jo rregulli më i mirë për çdo skenar.
 18. **A është 2.139 një rezultat i qëndrueshëm?**
     Është i saktë: 30 skenarët janë fiks dhe simulimi është determinist, kështu që kushdo që e ekzekuton merr
@@ -199,3 +201,27 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     (p.sh. 1 300 simulime pa asnjë ndryshim, dhe `dp_bound.py` jep përsëri 2.153 / 1.835). Në të njëjtin
     rishikim simulatori i shpejtë u bë 32 → 23 ms, ndërsa një ide tjetër (të gjitha pistat në një thirrje)
     u refuzua sepse ishte më e ngadaltë.
+20. **Çfarë është "terminal guidance" (drejtimi në fund) dhe pse funksionon?**
+    Figurat e reja treguan saktë si e humbnim mostrën e hartës 5/5: në hapin 423 roveri ishte 6.77 px larg
+    (rrezja është 6 px), hapi tjetër e çoi 2.15 px larg, por përtej kufirit (x = 2748.67 > 2748). Në vijë të
+    drejtë, pjesa që është njëkohësisht brenda rrezes dhe brenda kufirit është vetëm ~2.3 px e gjatë, më pak se
+    një hap. Prandaj afër mostrës roveri duhet të synojë pak *anash* saj dhe të mbërrijë me kthesë. Rrjeti e di
+    që është afër vetëm nga hyrja d/d0 (distanca e mbetur pjesëtuar me distancën fillestare). Një neuron i lirë
+    i shtresës 1 llogarit `near = hardtanh(100 (r − d/d0))` (−1 larg, +1 afër) dhe i shton telit të këndit
+    `c · (near + 1)/2`. Kontrolluesi proporcional e çon daljen në 0, pra mban drejtimin `offset` gradë anash
+    mostrës. Larg mostrës rrjeti mbetet identik (e kontrollon një test).
+    Zgjodhëm r dhe offset me një rrjetë në dy faza: së pari vetëm harta 5/5 (e lirë), pastaj kandidatët që e
+    mbledhin mostrën mbi të 30 skenarët. Rezultati është sistematik, jo fat: çdo offset nga −8° deri −25° e mbledh
+    mostrën, çdo offset pozitiv e humbet (kufiri është në të djathtë të rrugës). Më e mira (r = 0.008, −14°):
+    **2.1393 → 2.1253**, 27 nga 30 mostra, asnjë skenar më keq. 0.0131 e fitimit vjen nga mostra e hartës 5/5
+    (e qëndrueshme); 0.0008 e fundit nga një hap më pak në tri harta të tjera (zgjedhur mes 42 pikave, pra më
+    pak e sigurt). Analizat e Vendimit 17 u bënë mbi zgjidhjen 2.139; rregulli ndryshon vetëm 1.8 % të fundit
+    të çdo rruge, prandaj përfundimet e tyre mbeten.
+21. **Si i bëtë figurat dhe animacionin e roverit? A janë rrugët e vërteta?**
+    Po. Simulatori zyrtar ka klasën `Record`, që brenda `run_single_scenario` ruan në çdo hap pozicionin,
+    formën aktive dhe shpejtësinë. `src/trajectories.py` vetëm i mbledh këto lista; simulimi është kodi zyrtar i
+    pandryshuar, prandaj mesatarja e rezultateve të regjistruara është saktësisht fitness-i zyrtar (një test e
+    kontrollon për një skenar). Nga këto rrugë bëjmë figurën me 30 skenarët (`scripts/rover_paths.py`),
+    animacionet GIF (`scripts/rover_animation.py`) dhe faqen interaktive `docs/viewer/rover_viewer.html`
+    (hape në shfletues, zgjidh skenarin, shtyp Play). Pikërisht animacioni i hartës 5/5 na tregoi që rrugëtimi
+    mbaronte në hapin 424 dhe jo në 500, gjë që çoi te Vendimi 19.

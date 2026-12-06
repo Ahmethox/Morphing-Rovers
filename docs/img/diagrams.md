@@ -438,3 +438,32 @@ flowchart TD
 ```
 
 ![random_features](diag_random_features.png)
+
+## terminal_guidance
+
+```mermaid
+```mermaid
+flowchart TD
+    d[("Input: relative distance<br/>d/d0 to the sample")]
+    a[("Input: angle error<br/>to the sample")]
+    n["Free neuron h1[2]:<br/>near = hardtanh(100 (r - d/d0))"]
+    w["Wire 0 in h2:<br/>angle/pi + c (near + 1)/2"]
+    o(["out[1] = gain x h2[0]: heading<br/>held offset degrees beside the sample"])
+    g["Grid (r, offset): map 5/5 first,<br/>hits on all 30 scenarios"]
+    b(["Best: r = 0.008, offset = -14 deg<br/>2.1393 -> 2.1253 (27/30)"])
+    d --> n
+    a --> w
+    n --> w
+    w --> o
+    o -->|which r, offset?| g
+    g --> b
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class n,w,g box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class o,b round
+    classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
+    class d,a data
+```
+```
+
+![terminal_guidance](diag_terminal_guidance.png)

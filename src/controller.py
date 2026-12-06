@@ -38,6 +38,9 @@ STATE_ANGLE = 2           # index of angle_to_target/pi in the state vector s
 WIRE = 0                  # hidden neuron that carries the angle in every layer
 WIRE_EFF = 1              # hidden neuron that carries the efficiency in every layer
 SWITCH_GAIN = 10.0
+STATE_DISTANCE = 3        # index of distance_to_target / original_distance in the state vector s
+WIRE_NEAR = 2             # free layer-1 neuron used by add_terminal_offset ("close to the sample")
+NEAR_SHARPNESS = 100.0    # largest weight the official bounds allow: the switch takes 2 % of the distance
 
 
 def steering_chromosome(forms=None, gain: float = 4.0, mode_bias: float = 1.0,
@@ -67,6 +70,27 @@ def steering_chromosome(forms=None, gain: float = 4.0, mode_bias: float = 1.0,
         layout.get_block(x, "w_h2_h3")[WIRE_EFF, WIRE_EFF] = 1.0
         layout.get_block(x, "w_out")[0, WIRE_EFF] = -SWITCH_GAIN
         layout.get_block(x, "b_out")[0] = SWITCH_GAIN * theta              # out[0] = 10 (theta - eff)
+    return x
+
+
+def add_terminal_offset(x, radius: float, offset_deg: float) -> np.ndarray:
+    """Copy of x whose rover aims `offset_deg` degrees beside the sample once it is close to it.
+
+    "Close" means relative distance d/d0 < radius (d0 = distance at the start). A free layer-1 neuron computes
+
+        near = hardtanh(K * (radius - d/d0))          = -1 far away, +1 close, a ramp over 2/K in between
+
+    and it is added onto the angle wire of layer 2:  h2[0] = angle/pi + c * (near + 1) / 2  with c = offset/180.
+    The proportional controller drives out[1] = gain * h2[0] to 0, so close to the sample the rover holds the
+    target at offset_deg beside its heading and arrives on a curve instead of a straight line (terminal
+    guidance). Far from the sample nothing changes. Time O(n) for the copy, space O(n).
+    """
+    x = np.array(x, dtype=float, copy=True)
+    c = offset_deg / 180.0
+    layout.get_block(x, "w_h1")[WIRE_NEAR, STATE_DISTANCE] = -NEAR_SHARPNESS
+    layout.get_block(x, "b_h1")[WIRE_NEAR] = NEAR_SHARPNESS * radius
+    layout.get_block(x, "w_h1_h2")[WIRE, WIRE_NEAR] = c / 2
+    layout.get_block(x, "b_h2")[WIRE] = c / 2
     return x
 
 

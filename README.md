@@ -10,24 +10,25 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
 <!-- vsi:status:end -->
 
 ## Summary
-* **Result:** official fitness **2.139263** (the example chromosome scores 7.985, random search 9.36; 1.0 would
-  be perfect). 26 of the 30 samples are collected. Submission: `submission/morphing-rovers.json`.
+* **Result:** official fitness **2.125329** (the example chromosome scores 7.985, random search 9.36; 1.0 would
+  be perfect). 27 of the 30 samples are collected. Submission: `submission/morphing-rovers.json`.
 * **How:** a steering controller written by hand into the network weights, rover forms designed by a
   clustering of the terrain (velocity k-means), a 75×-faster 1-D simulator for the search, and a
-  multi-fidelity (1+1)-ES that makes the final decisions on the exact official simulator.
+  multi-fidelity (1+1)-ES that makes the final decisions on the exact official simulator; close to the sample a
+  terminal-guidance rule aims slightly beside it (this collects a sample that lies just outside the allowed area).
 * **Analysis:** exact lower bounds (Dijkstra for steering, dynamic programming for the morph timing), a
   measured explanation of why surrogate models stop helping (the objective is rough at the 0.01 % scale),
   a statistical comparison of the optimisers over seeds, an ablation and sensitivity study of the submitted
   solution (what each component is worth, how narrow the optimum is, how much of it is luck), and
   theory-vs-measurement checks of every complexity claim.
-* **Design log:** 18 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
+* **Design log:** 19 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
   Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
 
 ![the submitted rover on map 3, scenario 2](docs/img/rover_animation_map3_sc2.gif)
 
 *The submitted rover in the official simulator (map 3, scenario 2; `scripts/rover_animation.py`). The line
 has the colour of the active form; the frame on the right marks that form, and the dots below show how fast
-it drives on the terrain under it. The rover crosses a canyon here and changes its form 19 times.*
+it drives on the terrain under it. The rover crosses a canyon here and changes its form 18 times.*
 
 **Contents:** [1 Problem](#1-problem-definition) · [2 Why it is hard](#2-why-the-problem-is-hard) ·
 [3 Algorithms](#3-algorithms) · [4 Experiments](#4-experiments-and-results) · [5 Conclusions](#5-conclusions) ·
@@ -275,6 +276,27 @@ p = Σ counts[u] over |u − nm/2| ≥ |U − nm/2|  /  C(n+m, n)
 Time and space O(n²m²) instead of O(C(n+m, n)·n·m) for enumerating the splits (used only when there are
 ties). Measured: slope 4.1–4.3 on log-log for n = m, versus ×4.4–4.8 per extra run for enumeration (4.4).
 
+#### 3.14 Terminal guidance — `controller.add_terminal_offset` (Decision 19)
+The controller always turns straight towards the sample. On map 5/5 the sample lies 1.6 px *outside* the area
+the official code allows, so a straight approach crosses the border just before it reaches the 6 px radius.
+Close to the sample the rover should therefore aim a little *beside* it and arrive on a curve. Only one input
+tells the network "close": the relative distance d/d0 (d0 = distance at the start). A free neuron of layer 1
+switches the offset on:
+```
+near  = hardtanh(100 · (r − d/d0))             # −1 far away, +1 close, ramp over d/d0 ∈ [r − 0.01, r + 0.01]
+h2[0] = angle/π + c · (near + 1)/2              # c = offset / 180°, added onto the angle wire of layer 2
+out[1] = gain · h2[0]                           # the controller drives this to 0:
+                                                # the heading is held `offset` degrees beside the sample
+choose (r, offset): grid, stage 1 on map 5/5 only, stage 2 (the hits) on all 30 scenarios
+```
+Far from the sample (near = −1) the network is unchanged. Building the rule: time O(n) (copy of the
+chromosome), 4 genes written; no extra cost per step. The grid search costs G single-scenario runs plus
+H · 30 runs for the H hits, O((G + 30 H) · T · c). Result: every offset from −8° to −25° (towards the inside of the
+border) collects the sample at every radius tried, every positive offset misses it; the best grid point, r = 0.008 and −14°, gives
+2.1393 → **2.1253** with no scenario worse.
+
+![terminal guidance](docs/img/diag_terminal_guidance.png)
+
 ### 4. Experiments and results
 All numbers are the official fitness (mean over the 30 scenarios, lower is better, 1.0 = ideal), measured on
 a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -289,10 +311,11 @@ a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](
 | + (1+1)-ES on the surrogate | travel-time surrogate optimised directly | 2.207 |
 | + morph threshold, GA on the fast simulator | morph only when slow (θ ≈ 0.35) | 2.167 |
 | + official fine tuning (6 parameters) | multi-fidelity (1+1)-ES, 299 evaluations | 2.140 |
-| + long official ES (44 parameters) | incl. random-feature morph read-out, ~290 evaluations | **2.139** |
+| + long official ES (44 parameters) | incl. random-feature morph read-out, ~290 evaluations | 2.139 |
+| + terminal guidance (Decision 19) | aim 14° beside the sample when d/d0 < 0.018 | **2.1253** |
 
-**Ablation** (`scripts/ablation.py`, Decision 17): the opposite view: start from the final solution and
-switch off *one* component, everything else unchanged (official fitness, all 30 scenarios).
+**Ablation** (`scripts/ablation.py`, Decision 17): the opposite view: start from the 2.139 solution (before the terminal
+guidance of Decision 19, which only changes the last steps of a route) and switch off *one* component, everything else unchanged (official fitness, all 30 scenarios).
 
 | switched off / reset | fitness | change |
 |---|---|---|
@@ -407,7 +430,7 @@ The two big remaining sources of loss are the morph cooldown and steering throug
 decisions based on the terrain *ahead*. Our attempts to learn them (imitation learning, Decision 8;
 random-feature morph policy, Decision 9) have not beaten the hand-designed controller yet.
 
-**Best solution, every scenario** (`scripts/per_scenario.py`; score = (1 + d/d0) · T/T_min, mean = 2.1393):
+**Best solution, every scenario** (`scripts/per_scenario.py`; score = (1 + d/d0) · T/T_min, mean = 2.1253):
 
 <details><summary>table of the 30 scenarios</summary>
 
@@ -416,7 +439,7 @@ random-feature morph policy, Decision 9) have not beaten the hand-designed contr
 | 1 | 1 | 139 | yes | 2.045 | 0.000 | 2.045 |
 | 1 | 2 | 168 | yes | 2.091 | 0.000 | 2.091 |
 | 1 | 3 | 183 | yes | 1.963 | 0.000 | 1.963 |
-| 1 | 4 | 229 | yes | 1.834 | 0.000 | 1.834 |
+| 1 | 4 | 229 | yes | 1.830 | 0.000 | 1.830 |
 | 1 | 5 | 198 | yes | 1.478 | 0.000 | 1.478 |
 | 2 | 1 | 316 | no | 1.583 | 0.406 | 2.227 |
 | 2 | 2 | 127 | yes | 2.095 | 0.000 | 2.095 |
@@ -424,7 +447,7 @@ random-feature morph policy, Decision 9) have not beaten the hand-designed contr
 | 2 | 4 | 188 | yes | 2.453 | 0.000 | 2.453 |
 | 2 | 5 | 84 | yes | 2.584 | 0.000 | 2.584 |
 | 3 | 1 | 159 | yes | 2.296 | 0.000 | 2.296 |
-| 3 | 2 | 70 | yes | 2.665 | 0.000 | 2.665 |
+| 3 | 2 | 70 | yes | 2.651 | 0.000 | 2.651 |
 | 3 | 3 | 317 | no | 1.580 | 0.143 | 1.806 |
 | 3 | 4 | 142 | yes | 2.056 | 0.000 | 2.056 |
 | 3 | 5 | 51 | yes | 2.529 | 0.000 | 2.529 |
@@ -437,8 +460,8 @@ random-feature morph policy, Decision 9) have not beaten the hand-designed contr
 | 5 | 2 | 103 | yes | 2.503 | 0.000 | 2.503 |
 | 5 | 3 | 123 | yes | 1.940 | 0.000 | 1.940 |
 | 5 | 4 | 139 | yes | 2.199 | 0.000 | 2.199 |
-| 5 | 5 | 197 | no | 2.542 | 0.001 | 2.544 |
-| 6 | 1 | 186 | yes | 2.415 | 0.000 | 2.415 |
+| 5 | 5 | 197 | yes | 2.150 | 0.000 | 2.150 |
+| 6 | 1 | 186 | yes | 2.410 | 0.000 | 2.410 |
 | 6 | 2 | 98 | yes | 2.129 | 0.000 | 2.129 |
 | 6 | 3 | 191 | yes | 1.458 | 0.000 | 1.458 |
 | 6 | 4 | 170 | yes | 1.140 | 0.000 | 1.140 |
@@ -448,12 +471,12 @@ random-feature morph policy, Decision 9) have not beaten the hand-designed contr
 
 **All 30 paths of the submitted rover** (`scripts/rover_paths.py`; recorded with the official `Record` class
 inside `udp.run_single_scenario`, so the picture *is* the official run: the recorded scores average exactly
-2.139263). The colour of the line is the active form. The rover drives almost straight, because the
+2.125329). The colour of the line is the active form. The rover drives almost straight, because the
 controller always turns towards the sample; the colour changes show where it morphs (25 times per run on
-average). The four misses are visible: on map 2/1, map 3/3 and map 6/5 the rover is still on its way when the
-500 steps run out. On map 5/5 the rover gets within 2 px of the sample, but the sample lies 1.6 px outside
-the allowed area and the official code checks the border before the sample, so the run ends at step 424 as
-"left the area" (`RoverPath.outcome`).
+average). The three misses are visible: on map 2/1, map 3/3 and map 6/5 the rover is still on its way when
+the 500 steps run out. These pictures also found the map 5/5 problem: before Decision 19 the rover came within
+2 px of that sample but crossed the border of the allowed area first (the run ended at step 424 as "left the
+area", `RoverPath.outcome`); with the terminal guidance it stays inside (x = 2746.7 ≤ 2748) and collects it.
 
 ![all 30 rover paths](docs/img/rover_paths.png)
 
@@ -463,7 +486,7 @@ one offline HTML file: download it and open it in a browser (GitHub shows only i
 form, the speed factor, the distance to the sample and how the run ended. The address
 `rover_viewer.html#25-420` opens scenario 25 (map 5/5) at step 420.
 
-<details><summary>animation of the near miss on map 5, scenario 5</summary>
+<details><summary>animation of map 5, scenario 5 (the sample just outside the allowed area, collected with the terminal guidance)</summary>
 
 ![map 5, scenario 5](docs/img/rover_animation_map5_sc5.gif)
 
@@ -567,10 +590,11 @@ _Generated by VSI on 2026-12-03 from `results/metrics.csv`._
    parameter, 4.4 σ below random nearby points: found by the search, exact for these 30 scenarios, but not a
    robust optimum (Decision 17).
 
-Best solution: official fitness **2.139**. **26 of 30 samples** are reached within the 500 steps; in the other 4
-(map 2/scenario 1, map 3/3, map 6/5) the route is too long for 500 steps; in map 5/5 the sample lies 1.6 px
-*outside* the area the official code allows, the rover gets within 2.2 px of it but crosses the border first
-(details in docs/DECISIONS.md, "why 4 samples are missed"). Submission: [submission/morphing-rovers.json](submission/morphing-rovers.json).
+Best solution: official fitness **2.1253**. **27 of 30 samples** are reached within the 500 steps; in the other 3
+(map 2/scenario 1, map 3/3, map 6/5) the route is too long for 500 steps. The map 5/5 sample lies 1.6 px
+*outside* the area the official code allows; a straight approach crosses the border first, and the terminal
+guidance of Decision 19 (aim 14° beside the sample in the last 1.8 % of the route) collects it (details in
+docs/DECISIONS.md, "why samples are missed"). Submission: [submission/morphing-rovers.json](submission/morphing-rovers.json).
 
 **Future work:** a morph decision that looks ahead along the path (the DP shows up to 15 % gain, a 32 px
 look-ahead 10 %, Decision 14) — it needs convolutions that undo the heading rotation and evaluate each form's
@@ -625,8 +649,8 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 176 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
-| `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
+| `tests/` | 184 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.125329) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
 ## Reproducing the results
@@ -650,6 +674,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
+| 19 terminal guidance | `terminal_guidance.py [--fine]` | submission without the rule (2.1393) → `terminal_guidance*.csv`, `terminal_guidance_best.npy` (2.1253) |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html` |

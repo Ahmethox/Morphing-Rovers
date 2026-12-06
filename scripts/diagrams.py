@@ -138,6 +138,16 @@ DIAGRAMS = {
         Node("r", "Rejected: 2.174-2.178\nvs 2.140 (Decision 9)", "round")],
         [("s", "p", ""), ("p", "m", ""), ("m", "e", ""), ("e", "m", "mutate"), ("e", "o", "budget used"),
          ("o", "r", "")]),
+    "terminal_guidance": Diagram("Terminal guidance: aim beside the sample when close", [
+        Node("d", "Input: relative distance\nd/d0 to the sample", "data"),
+        Node("a", "Input: angle error\nto the sample", "data"),
+        Node("n", "Free neuron h1[2]:\nnear = hardtanh(100 (r - d/d0))"),
+        Node("w", "Wire 0 in h2:\nangle/pi + c (near + 1)/2"),
+        Node("o", "out[1] = gain x h2[0]: heading\nheld offset degrees beside the sample", "round"),
+        Node("g", "Grid (r, offset): map 5/5 first,\nhits on all 30 scenarios"),
+        Node("b", "Best: r = 0.008, offset = -14 deg\n2.1393 -> 2.1253 (27/30)", "round")],
+        [("d", "n", ""), ("a", "w", ""), ("n", "w", ""), ("w", "o", ""), ("o", "g", "which r, offset?"),
+         ("g", "b", "")]),
 }
 
 if __name__ == "__main__":

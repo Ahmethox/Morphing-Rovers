@@ -79,3 +79,4 @@ each one is also shown in its README section.
 - [3.11 random-feature morph policy](img/diag_random_features.png)
 - [3.12 trust-region model management](img/diag_trust_region.png)
 - [3.13 exact Mann-Whitney test (DP)](img/diag_mann_whitney_dp.png)
+- [3.14 terminal guidance](img/diag_terminal_guidance.png)

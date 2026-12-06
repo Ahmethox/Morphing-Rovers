@@ -464,7 +464,48 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Rule we followed:** a refactor is only kept if it is shown to give exactly the same numbers; otherwise
   every result in this log would have to be re-measured.
 
-## Finding — why 4 samples are missed
+## Decision 19 — Terminal guidance: aim beside the sample when close to it
+- **Why:** the new pictures of the official runs (`scripts/rover_paths.py`, `scripts/rover_animation.py 5 5`)
+  showed *how* the map 5/5 sample was missed: the run ended at step 424, not 500, because the rover left the
+  allowed area. At step 423 it was 6.77 px from the sample (radius 6), the next step of 4.6 px put it 2.15 px
+  from the sample but at x = 2748.67 > 2748. On that straight line the points inside both the radius and the
+  border form a window only ~2.3 px long, shorter than one step; along the border the window would be ~10.8 px.
+  The random perturbations of the "missed samples" finding below (0 of 980 useful) could not change the
+  direction of approach; a rule can.
+- **What:** `controller.add_terminal_offset(x, r, offset)` (README 3.14). A free layer-1 neuron computes
+  near = hardtanh(100 (r − d/d0)) from the relative distance input and adds c · (near + 1)/2, c = offset/180°,
+  onto the angle wire of layer 2. Close to the sample the proportional controller then holds the heading
+  `offset` degrees beside the sample, so the rover arrives on a curve. Far from it the network is unchanged
+  (test: identical outputs for d/d0 above the ramp, and exactly gain · c added below it). 100 is the largest
+  weight the official bounds allow, so the switch is a ramp over 2 % of d0.
+- **Search (`scripts/terminal_guidance.py`):** coarse grid r ∈ {0.01 … 0.06} × offset ∈ {−40° … +30°}
+  (72 points), stage 1 on map 5/5 only (35 s), stage 2 the 34 hits on all 30 scenarios; then a fine grid
+  r ∈ {0.004 … 0.015} × offset ∈ {−14° … −2°} (42 points, all on 30 scenarios, 203 s).
+- **Result:**
+  - *Systematic, not luck:* every offset from −8° to −25° collects the sample at every radius tried (−4° and −6°
+    at most radii, −30° and −40° only at the smallest), every positive offset misses it. The sign matters because the border is on the right
+    of the approach: aiming beside the sample on the inside keeps the last steps inside the area.
+  - Collecting the sample alone gives 2.1393 → 2.1261 (map 5/5: 2.544 → 2.150).
+  - Larger radii or offsets change the last steps of the other routes as well: from r = 0.015 or 20° on,
+    up to 22 of 30 scenarios get worse (offsets of −25° to −40° cost up to +0.3).
+  - The best grid point, **r = 0.008, offset = −14°**, gives **2.125329** (`udp.fitness`, re-read from the
+    submission file): map 5/5 is collected and on maps 1/4, 3/2 and 6/1 the rover enters the sample radius one
+    step earlier; no scenario is worse. Without the rule the same chromosome scores exactly 2.1392629.
+  - Honest split: 0.0131 of the gain is the map 5/5 sample and is robust (it appears in 34 + 31 grid points);
+    the last 0.0008 comes from one-step changes on three other maps and is chosen out of 42 points, so it is
+    of the same "selected on these 30 scenarios" kind as the 4th decimal of Decision 10.
+- **Complexity:** building the rule O(n) (copy of the chromosome), no extra cost per time step. Search:
+  O((G + 30 H) · T · c) for G grid points and H hits; here 72 + 34·30 + 42·30 ≈ 2 350 scenario runs, ~4 min
+  on 8 cores.
+- **Alternatives:** random perturbations of the masks (screening below: they hardly move the end of the path);
+  a per-scenario target shift (not possible: the network only sees the angle and the relative distance, not
+  the map or the scenario); a hard switch at an absolute distance in pixels (no such input; d/d0 is the only
+  distance the network gets).
+- **Note on the earlier analyses:** the ablation, the sensitivity lines and the selection-effect study of
+  Decision 17 were done on the 2.139 solution. The rule only changes the last 1.8 % of every route (d/d0 < r + 0.01), so
+  their conclusions about the forms, θ and the gain are unchanged.
+
+## Finding — why samples are missed
 Checked with the best solution (official fitness 2.139):
 - **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);
   with a mean speed factor of ~0.6 the 500 steps are not enough. The rover ends 1 412, 500 and 419 px away.
@@ -481,3 +522,4 @@ Checked with the best solution (official fitness 2.139):
   (that scenario 2.544 → 2.150, but all 30 got worse because the other scenarios lose more than the 0.013
   gained). Small perturbations hardly move the end of the path, large ones damage the other 29 scenarios;
   the submission is unchanged. Collecting this sample needs a different approach direction, not noise.
+  **Solved by Decision 19:** a different approach direction (terminal guidance) collects it.
