@@ -23,8 +23,10 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
   test on 60 new scenarios of the same maps that separates real skill from fitting to the 30 official ones
   (4.6), and theory-vs-measurement checks of every complexity claim.
 * **Pictures of the real runs:** every official run is recorded step by step (`src/trajectories.py`); a
-  figure of all 30 paths, animations, and an offline replay page (`docs/viewer/rover_viewer.html`). They
-  showed why the map 5/5 sample was missed, which led to the terminal guidance (Decision 19).
+  figure of all 30 paths, the six maps with their scenarios, animations, the same scenarios after different
+  steps of the project, and an offline replay page (`docs/viewer/rover_viewer.html`) that also shows 12
+  held-out scenarios and, on request, the starting solution beside the submitted one. The pictures showed why
+  the map 5/5 sample was missed, which led to the terminal guidance (Decision 19).
 * **Design log:** 22 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
   Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
 
@@ -499,12 +501,22 @@ area", `RoverPath.outcome`); with the terminal guidance it stays inside (x = 274
 
 ![all 30 rover paths](docs/img/rover_paths.png)
 
+**How often is the rover in its fastest form?** While recording, `trajectories.record` also evaluates the
+official `velocity_function` of all four forms on the terrain of every step (the active form's value is
+exactly what `Record` stores; tested). Over the 8 958 steps of the 30 runs the rover drives in the fastest
+form on only **44.6 %** of the steps (per run 27 % to 87 %); its mean speed factor is 0.482, and 0.698 if
+it were always in the fastest form. That second number is not reachable: a morph locks the form for 8
+steps, and the reachable optimum is the DP schedule of section 4.3 (Decision 14). With the forms fixed, the
+whole gap comes from *when* the rover morphs (a morph always gives the fastest form for the terrain below),
+and part of it is unavoidable because of the cooldown. The replay page shows these speeds step by step.
+
 **Interactive replay:** [docs/viewer/rover_viewer.html](docs/viewer/rover_viewer.html) (`scripts/rover_viewer.py`) is
 one offline HTML file: download it and open it in a browser (GitHub shows only its source). Pick any of the
 30 scenarios, press Play or drag the slider; the page shows the path in the colours of the forms, the active
-form, the speed factor, the distance to the sample and how the run ended. The address
-`rover_viewer.html#25-420` opens scenario 25 (map 5/5) at step 420. A second group in the list, *new
-scenarios (never tuned on)*, holds 12 of the held-out scenarios of section 4.6 (the first two per map of the
+form, the speed factor, the speed each of the four forms would have had on the same terrain (bars, ★ =
+fastest), the share of steps driven in the fastest form, the distance to the sample and how the run ended (keys: Space, ←/→, G, N/P; listed
+on the page). The address `rover_viewer.html#25-420` opens scenario 25 (map 5/5) at step 420. A second
+group in the list, *new scenarios (never tuned on)*, holds 12 of the held-out scenarios of section 4.6 (the first two per map of the
 official-length set, recorded with the same official simulator, entries 31–42): there the same rover can be
 watched on routes it has never seen (10 of the 12 reached; on map 4 · new 1 the 500 steps end 84 px short of
 the sample after crossing the canyon, and on the 3 190 px route of map 3 · new 2 they end 518 px short).
@@ -737,7 +749,9 @@ What the numbers above do **not** show, and why:
 - Project scaffold, data download, metrics and report helpers: VSI (`vsi/`).
 - Official evaluation code and data: ESA Advanced Concepts Team (SpOC 2).
 - Libraries: numpy (numerics), PyTorch (the official network; autograd only for the imitation experiment),
-  matplotlib (figures), pytest (tests). All search / optimisation / graph algorithms are our own code.
+  matplotlib (figures), Pillow (GIF frames and the terrain pictures of the replay page; installed together
+  with matplotlib), pytest (tests). The replay page is plain HTML + JavaScript without libraries. All
+  search / optimisation / graph algorithms are our own code.
 
 ## Repository layout
 | path | content |
@@ -757,7 +771,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 214 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 215 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 

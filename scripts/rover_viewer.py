@@ -86,6 +86,8 @@ def scenario_data(path, terrain, name=None, ghost=None) -> dict:
             "outcome": path.outcome, "score": round(path.score, 4), "box": box,
             "xy": np.round(path.xy, 2).tolist(), "mode": path.mode.tolist(),
             "eff": np.round(path.efficiency, 3).tolist(),
+            "speeds": None if path.speeds is None else np.round(path.speeds, 2).tolist(),
+            "best": None if path.speeds is None else path.best_steps.astype(int).tolist(),   # exact, not rounded
             "start": np.round(path.start, 2).tolist(), "goal": np.round(path.goal, 2).tolist(),
             "image": terrain_picture(terrain, box),
             "ghost": None if ghost is None else ghost_data(ghost)}

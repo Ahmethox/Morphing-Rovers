@@ -48,6 +48,9 @@
   .form img { width: 100%; aspect-ratio: 1; display: block; border-radius: 6px;
               border: 3px solid transparent; image-rendering: pixelated; }
   .form.active { color: var(--text); font-weight: 600; }
+  .bar { height: 6px; background: var(--track); border-radius: 3px; margin-top: 5px; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 3px; }
+  .speed { font-size: 12px; font-variant-numeric: tabular-nums; min-height: 1.3em; }
   .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; margin: 0; }
   .stats dt { color: var(--text-2); font-size: 13px; }
   .stats dd { margin: 0 0 4px; font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -55,8 +58,10 @@
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); margin-top: 6px; }
   .swatch { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
   .note { color: var(--text-2); font-size: 13px; margin-top: 14px; }
+  .hint { color: var(--text-2); font-size: 12px; margin: 8px 0 0; }
   .check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
   .ghost-row { display: none; }
+  kbd { font: 12px ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--track); border-radius: 4px; }
   body.ghost-on .ghost-row { display: block; }
 </style>
 </head>
@@ -81,6 +86,7 @@
       <div class="card">
         <h2>Forms (active one framed)</h2>
         <div class="forms" id="forms"></div>
+        <p class="hint" id="speed-hint">bars: speed factor each form would have had on the terrain of the last step (★ = fastest)</p>
       </div>
       <div class="card">
         <h2>Now</h2>
@@ -91,6 +97,7 @@
           <div><dt>distance to sample</dt><dd id="s-dist"></dd></div>
           <div><dt>form changes so far</dt><dd id="s-switch"></dd></div>
           <div><dt>result of the run</dt><dd id="s-result"></dd></div>
+          <div><dt>steps in the fastest form so far</dt><dd id="s-best"></dd></div>
           <div class="ghost-row"><dt>starting solution (dark grey)</dt><dd id="s-ghost"></dd></div>
         </dl>
       </div>
@@ -105,6 +112,9 @@
   <code>run_single_scenario</code>); the line has the colour of the form the rover had on that step.
   White circle: landing site. Star: sample (radius 6 px). Dark grey rover and dashed line (when ticked): the starting
   solution of the project, the same controller with all 4 forms set to ones, on the same scenario.</p>
+  <p class="note">Keys: <kbd>Space</kbd> play / pause · <kbd>←</kbd> <kbd>→</kbd> one step (with <kbd>Shift</kbd>: 10
+  steps) · <kbd>Home</kbd> <kbd>End</kbd> first / last step · <kbd>G</kbd> comparison on / off ·
+  <kbd>N</kbd> <kbd>P</kbd> next / previous scenario.</p>
 </main>
 <script>
 const DATA = /*DATA*/null;
@@ -134,7 +144,8 @@ for (const [g, label] of Object.entries(groups)) {
 DATA.forms.forEach((src, i) => {
   const d = document.createElement("div");
   d.className = "form"; d.id = "form" + i;
-  d.innerHTML = `<img alt="form ${i + 1}" src="${src}"><div>form ${i + 1}</div>`;
+  d.innerHTML = `<img alt="form ${i + 1}" src="${src}"><div>form ${i + 1}</div>` +
+    `<div class="bar"><span id="bar${i}" style="background:${DATA.colours[i]}"></span></div><div class="speed" id="speed${i}"></div>`;
   $("forms").appendChild(d);
   $("legend").insertAdjacentHTML("beforeend",
     `<span><span class="swatch" style="background:${DATA.colours[i]}"></span>form ${i + 1}</span>`);
@@ -225,6 +236,15 @@ function update() {
     $("s-ghost").textContent = k >= n ? `${g.outcome} at step ${n}, ${g.score.toFixed(2)}`
                                       : `${dist(at(g.xy, k)).toFixed(1)} px to go`;
   }
+  if (sc.speeds) {                                     // all four forms on the terrain of the step just driven
+    const v = km ? sc.speeds[km - 1] : null, top = v ? Math.max(...v) : 0;   // (the same step as "speed factor")
+    DATA.forms.forEach((_, i) => {
+      $("bar" + i).style.width = v ? `${100 * v[i]}%` : "0";
+      $("speed" + i).textContent = v ? v[i].toFixed(2) + (v[i] === top ? " ★" : "") : "–";
+    });
+    const n = Math.min(km, sc.speeds.length);
+    $("s-best").textContent = n ? `${Math.round(100 * sc.inBest[n] / n)} % (${sc.inBest[n]} of ${n})` : "–";
+  }
   DATA.forms.forEach((_, i) => {
     const el = $("form" + i), on = i === mode;
     el.classList.toggle("active", on);
@@ -237,6 +257,10 @@ function update() {
 function select(i) {
   stop();
   sc = DATA.scenarios[i]; k = 0;
+  if (sc.best && !sc.inBest) {                         // inBest[n] = steps 0..n-1 driven in the fastest form
+    sc.inBest = [0];
+    sc.best.forEach((b, j) => sc.inBest.push(sc.inBest[j] + b));
+  }
   $("scenario").value = i;
   slider.max = last();
   img = new Image(); img.onload = update; img.src = sc.image;
@@ -258,6 +282,24 @@ $("scenario").addEventListener("change", e => select(Number(e.target.value)));
 $("play").addEventListener("click", () => timer ? stop() : play());
 slider.addEventListener("input", () => { stop(); k = Number(slider.value); update(); });
 $("ghost").addEventListener("change", () => { slider.max = last(); k = Math.min(k, last()); update(); });
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === "SELECT") return;   // keep the list's own keys
+  if (e.key === " " && (e.target.tagName === "BUTTON" || e.target.type === "checkbox")) return;  // native click
+  const go = to => { stop(); k = Math.max(0, Math.min(to, last())); update(); };
+  const n = DATA.scenarios.length, i = Number($("scenario").value);
+  switch (e.key) {
+    case " ": timer ? stop() : play(); break;
+    case "ArrowRight": go(k + (e.shiftKey ? 10 : 1)); break;
+    case "ArrowLeft": go(k - (e.shiftKey ? 10 : 1)); break;
+    case "Home": go(0); break;
+    case "End": go(last()); break;
+    case "g": case "G": $("ghost").checked = !$("ghost").checked; $("ghost").dispatchEvent(new Event("change")); break;
+    case "n": case "N": select((i + 1) % n); break;
+    case "p": case "P": select((i - 1 + n) % n); break;
+    default: return;
+  }
+  e.preventDefault();                                  // no page scroll on Space, no slider double step
+});
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
 // start: map 3, scenario 2 (the canyon crossing), or the address #<scenario>-<step>[-g], e.g. #25-420;
 // a final "-g" ticks the comparison with the starting solution, e.g. #12-0-g
