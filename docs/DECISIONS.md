@@ -626,3 +626,11 @@ Checked with the submission (official fitness 2.123711), on the official runs th
   unavoidable, and the reachable optimum is the DP schedule of Decision 14 (fast score 1.835 vs 2.153).
   This is the same conclusion as Decisions 9 and 14 (the morph decision is the hard, open part), now seen
   on the official runs instead of the fast simulator. Shown step by step in the replay page (form bars).
+- **Why slower forms? (`scripts/form_speeds.py`)** The cooldown is not recorded but follows from the forms
+  (`RoverPath.locked_steps`: the 8 steps after a form change; checked: two recorded changes are never closer
+  than 9 steps). Of the lost speed factor (0.216 per step): **73 %** falls on locked steps (39.8 % of all
+  steps), 17 % on the step of a morph itself (the official code computes the speed before the morph), and
+  only **10 %** on steps where a morph was allowed and the network did not ask for one (7.2 % of the steps).
+  So the network's "when" decision is rarely a missed chance in the moment; the loss is the price of having
+  morphed earlier — which is exactly the trade-off the look-ahead of Decision 14 is about (spend a morph
+  only if the new form stays the better one long enough).

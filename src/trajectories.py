@@ -18,6 +18,7 @@ import numpy as np
 import evaluate
 
 MAX_STEPS = 500      # official SIM_TIME_STEPS: a run that is not finished after 500 steps ends there
+COOLDOWN = 8         # official MODE_COOLDOWN = int(89 / 11): steps after a form change in which no morph is possible
 
 
 @dataclass
@@ -57,6 +58,14 @@ class RoverPath:
         """(n-1,) True for every step driven in the form that was fastest on that step's terrain (needs speeds)."""
         active = self.speeds[np.arange(len(self.speeds)), self.mode[:-1]]
         return active >= self.speeds.max(axis=1)
+
+    @property
+    def locked_steps(self) -> np.ndarray:
+        """(n-1,) True for every step on which the rover could not morph: a form change happened in one of
+        the COOLDOWN steps before it (the cooldown is not recorded, it follows from the forms)."""
+        changed = np.r_[False, self.mode[1:] != self.mode[:-1]]          # changed[v]: new form after step v
+        n = len(self.mode) - 1
+        return np.array([changed[max(1, v - COOLDOWN):v].any() for v in range(1, n + 1)], dtype=bool)
 
     @property
     def in_best_form(self) -> float:

@@ -509,6 +509,10 @@ it were always in the fastest form. That second number is not reachable: a morph
 steps, and the reachable optimum is the DP schedule of section 4.3 (Decision 14). With the forms fixed, the
 whole gap comes from *when* the rover morphs (a morph always gives the fastest form for the terrain below),
 and part of it is unavoidable because of the cooldown. The replay page shows these speeds step by step.
+`scripts/form_speeds.py` splits the lost speed (0.216 per step) by cause, with the cooldown read from the
+recorded forms (`RoverPath.locked_steps`): **73 %** is lost on steps where a morph is forbidden because the
+form changed in the 8 steps before, 17 % on the step of a morph itself (the official code computes the speed
+before the morph), and only **10 %** on steps where a morph was allowed and the network did not ask for one.
 
 **Interactive replay:** [docs/viewer/rover_viewer.html](docs/viewer/rover_viewer.html) (`scripts/rover_viewer.py`) is
 one offline HTML file: download it and open it in a browser (GitHub shows only its source). Pick any of the
@@ -771,7 +775,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 215 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 218 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -802,7 +806,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 21 end-game threshold | `endgame_morph.py [--more]` | submission + held-out scenarios → `endgame_morph*.csv` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
-| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py`, `stage_paths.py [--plot]`, `race_animation.py [map scenario]`, `maps_overview.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html`, `docs/img/maps.png`; 4 stages → `stage_paths.pkl`, `docs/img/stage_paths.png`, `race_map3_sc2.gif` |
+| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py`, `stage_paths.py [--plot]`, `race_animation.py [map scenario]`, `maps_overview.py`, `form_speeds.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html`, `docs/img/maps.png`; 4 stages → `stage_paths.pkl`, `docs/img/stage_paths.png`, `race_map3_sc2.gif` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
 `scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).

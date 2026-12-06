@@ -179,3 +179,18 @@ def test_speeds_of_all_forms_contain_the_official_speed_of_the_active_form(path)
     assert np.array_equal(active, path.efficiency[k])
     assert np.all(path.speeds.max(axis=1) >= active)
     assert 0.0 < path.in_best_form <= 1.0
+
+
+def test_locked_steps_follow_the_official_cooldown():
+    # a form change after step 2 locks steps 3..10 (8 steps), step 11 is free again
+    mode = np.array([0, 0, 1] + [1] * 12)
+    p = trajectories.RoverPath(0, 0, np.zeros((15, 2)), mode, np.ones(15), np.zeros(2), np.ones(2), 0.0, 1.0)
+    locked = p.locked_steps                                  # index v-1 = step v
+    assert not locked[:2].any()
+    assert locked[2:10].all() and not locked[10:].any()
+
+
+def test_recorded_form_changes_respect_the_cooldown(path):
+    # the official run never changes form on a step that locked_steps calls locked
+    changed = path.mode[1:] != path.mode[:-1]
+    assert not np.any(changed & path.locked_steps)
