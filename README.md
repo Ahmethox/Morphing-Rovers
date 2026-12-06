@@ -77,6 +77,13 @@ $$f(x) = \frac{1}{30}\sum_{s=1}^{30} \frac{T_s}{T_{\min,s}}\left(1 + \frac{d_s}{
 so $f = 1$ would mean every rover drives in a straight line at full speed, and a rover that never arrives
 pays $500/T_{\min}$ times up to 2.
 
+**The 30 instances** (`scripts/maps_overview.py`): six height maps of 2 800 × 2 800 or 2 800 × 3 154 px, five
+(landing site, sample) pairs each, 245 to 3 482 px apart in a straight line. The dashed line is the area the
+official code allows (52 px from the edge); the sample of map 5/5 lies 1.6 px outside it (see Decision 19).
+The routes drawn are those of the final solution: 27 of 30 reach the sample; 2/1, 3/3 and 6/5 run out of time.
+
+![the six maps](docs/img/maps.png)
+
 ### 2. Why the problem is hard
 1. **Size of the search space.** 19 126 real genes plus 7 integers; any grid with only 2 values per gene has
    $2^{19133}$ points. Exhaustive search, branch and bound or dynamic programming are out of the question.
@@ -770,7 +777,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 21 end-game threshold | `endgame_morph.py [--more]` | submission + held-out scenarios → `endgame_morph*.csv` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
-| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py`, `stage_paths.py [--plot]` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html`; 4 stages → `stage_paths.pkl`, `docs/img/stage_paths.png` |
+| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py`, `stage_paths.py [--plot]`, `maps_overview.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html`, `docs/img/maps.png`; 4 stages → `stage_paths.pkl`, `docs/img/stage_paths.png` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
 `scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).
