@@ -33,6 +33,7 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 | 12. Ablacion + ndjeshmëri | Fikim një komponent në kohë: format +0.55, ndërrimi +0.38, koha e ndërrimit +0.08; lexuesi me veçori të rastësishme 0. Zgjidhja është një "gropë" e ngushtë: 0.5–1 % ndryshim i fitimit kushton 0.01–0.03; 300 pika të rastësishme përreth japin 2.177 ± 0.0085, pra 2.139 (4.4 σ) nuk është vetëm fat (Vendimi 17). | çfarë ka rëndësi |
 | 13. Drejtim në fund (terminal guidance) | Afër mostrës roveri synon 14° anash saj dhe mbërrin me një kthesë, jo drejt. Kështu mbledh mostrën e hartës 5/5, që ndodhet 1.6 px jashtë zonës së lejuar (Vendimi 19). | **2.1253** (dorëzuar) |
 | 14. Skenarë të rinj (held-out) | 60 skenarë të rinj në të njëjtat harta, kurrë të përdorur për akordim. Hapat strukturorë (GA + θ) japin po aq fitim; akordimi i fundit dhe drejtimi në fund jo (Vendimi 20). | sa është aftësi, sa përshtatje |
+| 15. Pragu θ afër fundit | Provuam që afër mostrës roveri të ndërrojë formë më rrallë ose më shpesh. Të dyja ishin më keq; θ konstant mbetet zgjidhja e duhur (Vendimi 21). | negativ |
 
 ---
 

@@ -40,6 +40,7 @@ WIRE_EFF = 1              # hidden neuron that carries the efficiency in every l
 SWITCH_GAIN = 10.0
 STATE_DISTANCE = 3        # index of distance_to_target / original_distance in the state vector s
 WIRE_NEAR = 2             # free layer-1 neuron used by add_terminal_offset ("close to the sample")
+WIRE_NEAR_MORPH = 3       # free layer-1 neuron used by add_endgame_threshold
 NEAR_SHARPNESS = 100.0    # largest weight the official bounds allow: the switch takes 2 % of the distance
 
 
@@ -85,12 +86,28 @@ def add_terminal_offset(x, radius: float, offset_deg: float) -> np.ndarray:
     target at offset_deg beside its heading and arrives on a curve instead of a straight line (terminal
     guidance). Far from the sample nothing changes. Time O(n) for the copy, space O(n).
     """
+    return _add_near_term(x, WIRE_NEAR, radius, WIRE, offset_deg / 180.0)
+
+
+def add_endgame_threshold(x, radius: float, delta: float) -> np.ndarray:
+    """Copy of x whose morph threshold drops from theta to theta - delta once the rover is close to the sample.
+
+    Same "near" signal as add_terminal_offset (own free neuron, d/d0 < radius), added onto the efficiency wire:
+    h2[1] = v_prev + delta * (near + 1)/2, so out[0] = 10 (theta - h2[1]) and the rover morphs close to the
+    sample only if v_prev < theta - delta. delta > 0: fewer form changes at the end of the route, where the
+    8-step cooldown may cost more than the new form can still gain. Time O(n) for the copy, space O(n).
+    """
+    return _add_near_term(x, WIRE_NEAR_MORPH, radius, WIRE_EFF, delta)
+
+
+def _add_near_term(x, neuron: int, radius: float, wire: int, c: float) -> np.ndarray:
+    """Copy of x where free layer-1 `neuron` computes near = hardtanh(K (radius - d/d0)) and layer-2 `wire`
+    gets + c (near + 1)/2: 0 far from the sample, c close to it (a ramp over 2/K of the start distance)."""
     x = np.array(x, dtype=float, copy=True)
-    c = offset_deg / 180.0
-    layout.get_block(x, "w_h1")[WIRE_NEAR, STATE_DISTANCE] = -NEAR_SHARPNESS
-    layout.get_block(x, "b_h1")[WIRE_NEAR] = NEAR_SHARPNESS * radius
-    layout.get_block(x, "w_h1_h2")[WIRE, WIRE_NEAR] = c / 2
-    layout.get_block(x, "b_h2")[WIRE] = c / 2
+    layout.get_block(x, "w_h1")[neuron, STATE_DISTANCE] = -NEAR_SHARPNESS
+    layout.get_block(x, "b_h1")[neuron] = NEAR_SHARPNESS * radius
+    layout.get_block(x, "w_h1_h2")[wire, neuron] = c / 2
+    layout.get_block(x, "b_h2")[wire] = c / 2
     return x
 
 

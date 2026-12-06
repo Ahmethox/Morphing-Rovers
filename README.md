@@ -21,7 +21,7 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
   a statistical comparison of the optimisers over seeds, an ablation and sensitivity study of the submitted
   solution (what each component is worth, how narrow the optimum is, how much of it is luck), and
   theory-vs-measurement checks of every complexity claim.
-* **Design log:** 20 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
+* **Design log:** 21 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
   Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
 
 ![the submitted rover on map 3, scenario 2](docs/img/rover_animation_map3_sc2.gif)
@@ -601,6 +601,16 @@ checks that an official pair gives exactly the official score). Every stage of 4
 * The absolute levels differ (1.86 vs 2.13; 59 of 60 new samples are reached): the official scenarios are
   harder than random ones, so only the *changes* are comparable.
 
+#### 4.7 Should the morph threshold change near the end of the route? (Decision 21)
+`controller.add_endgame_threshold(x, r, δ)` lowers the threshold to θ − δ once d/d0 < r (a second free neuron,
+same "near" signal as 3.14). `scripts/endgame_morph.py [--more]` tried 36 points (r up to 0.5, δ from −0.65 =
+"always morph" to +0.4 = "never morph"), each on the 30 official and the 60 held-out scenarios. Fewer changes
+near the end (δ > 0) are clearly worse (up to +0.18 official, +0.11 held-out), more changes (δ < 0) too once
+r ≥ 0.3 or |δ| ≥ 0.2; the best point (r = 0.1, δ = −0.1) is within one standard error on both sets
+(−0.0008 ± 0.0009 and −0.0014 ± 0.0013). **Rejected:** one constant θ along the whole route is already close
+to the best rule of this kind; the remaining morph-timing gap (DP bound, 4.3) depends on *which* terrain lies
+ahead, not on how much road is left.
+
 ### 5. Conclusions
 1. **Structure beats blind search.** Random search in 19 133 dimensions stays at f ≈ 9.4; writing a
    proportional steering controller into the network by hand gives 2.69 with zero search.
@@ -697,7 +707,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 192 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 197 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.125329) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -724,6 +734,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
 | 19 terminal guidance | `terminal_guidance.py [--fine]` | submission without the rule (2.1393) → `terminal_guidance*.csv`, `terminal_guidance_best.npy` (2.1253); `--plot` → `docs/img/terminal_guidance.png` |
 | 20 held-out scenarios | `heldout_study.py [per_map] [seed]` (`--plot` redraws) | stages of 4.1 → `heldout.csv`, `docs/img/heldout.png` |
+| 21 end-game threshold | `endgame_morph.py [--more]` | submission + held-out scenarios → `endgame_morph*.csv` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html` |

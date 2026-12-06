@@ -99,3 +99,22 @@ def test_submission_carries_the_terminal_offset():
     radius = layout.get_block(x, "b_h1")[controller.WIRE_NEAR] / controller.NEAR_SHARPNESS
     assert c * 180 == pytest.approx(-14.0) and radius == pytest.approx(0.008)
     assert np.array_equal(controller.add_terminal_offset(x, 0.008, -14.0), x)       # applying it again changes nothing
+
+
+@pytest.mark.parametrize("distance, near", [(1.0, 0.0), (0.2, 0.0), (0.08, 0.5), (0.03, 1.0)])
+def test_endgame_threshold_only_changes_the_morph_command_close_to_the_sample(official, distance, near):
+    import trajectories
+    x = trajectories.load_submission()
+    y = controller.add_endgame_threshold(x, radius=0.08, delta=0.2)
+    lower, upper = map(np.array, esa_problem.load_udp("morphing-rovers").get_bounds())
+    assert np.all(lower <= y) and np.all(y <= upper)
+    terrain = torch.rand(89, 89)
+    state = torch.Tensor([0.5, 0.0, 0.05, distance, 0.1, 1, 0, 0, 0])
+    outs = []
+    for chrom in (x, y):
+        rover = official.Rover(chrom)
+        rover.reset(torch.Tensor([300.0, 300.0]))
+        outs.append([float(v[0]) for v in rover.Control(terrain, state, rover.latent_state)[:2]])
+    (m0, t0), (m1, t1) = outs
+    assert t1 == pytest.approx(t0, abs=1e-6)                        # steering untouched
+    assert m1 - m0 == pytest.approx(-controller.SWITCH_GAIN * 0.2 * near, abs=1e-4)

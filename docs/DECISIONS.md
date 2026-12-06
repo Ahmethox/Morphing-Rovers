@@ -537,6 +537,34 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   from "does not" for every step; the absolute levels are not comparable (random scenarios are easier: 59 of
   60 reached, mean 1.86).
 
+## Decision 21 — Should the morph threshold depend on how far the sample still is?
+- **Why:** a form change costs the 8-step cooldown. Near the end of the route there is little road left on
+  which a new form can pay that back, so one could expect *fewer* changes to be better there; the opposite
+  argument also holds: the cooldown only hurts when it blocks a better change later, and near the end few
+  later changes remain, so *more* changes could be better. Held-out scenarios (Decision 20) let us test such a
+  general rule on scenarios it was not chosen on.
+- **What:** `controller.add_endgame_threshold(x, r, delta)`: a second free layer-1 neuron computes the same
+  "near" signal from d/d0 and adds delta·(near + 1)/2 onto the efficiency wire, so for d/d0 < r the rover morphs
+  only if v_prev < θ − delta (test: the morph command changes by exactly −10·delta close to the sample, the
+  steering not at all). `scripts/endgame_morph.py`: 36 (r, delta) points, each on the 30 official and the 60
+  held-out scenarios, paired against the submission (3 400 simulations, 13 min).
+- **Result:** both hypotheses are wrong.
+  - Fewer changes near the end (delta > 0) is worse on both sets, the more the larger r and delta (up to
+    +0.18 official, +0.11 held-out for r = 0.2, delta = 0.4).
+  - More changes near the end (delta < 0) is also worse as soon as r ≥ 0.3 or |delta| ≥ 0.2 (up to +0.045
+    official, +0.030 held-out).
+  - The only point better on both sets, r = 0.1 and delta = −0.1, is within one standard error on both
+    (official −0.0008 ± 0.0009, held-out −0.0014 ± 0.0013).
+- **Conclusion:** one constant threshold θ along the whole route is already close to the best rule of this
+  form; the value of a form change does not depend measurably on how much of the route is left. The
+  remaining gap to the DP bound (1.835) comes from *which* terrain lies ahead, not from *how much*
+  (Decision 14).
+- **Complexity:** building the rule O(n); the study O(G · (30 + n) · T · c) for G grid points and n held-out
+  scenarios.
+- **Decision:** rejected; the submission does not use the rule (a gain inside one standard error is not
+  worth a second rule that the student has to defend). The code and the test stay as a documented
+  negative result, like DAgger (Decision 8).
+
 ## Finding — why samples are missed
 Checked with the best solution (official fitness 2.139):
 - **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);
