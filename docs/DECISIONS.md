@@ -594,6 +594,10 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   competition, which scores exactly these 30, and we report it as such.
 - **Complexity:** O(E · 30 · T · c) for E evaluations; 606 · 30 = 18 180 scenario runs in 60 min on 8 cores
   (partly shared with the held-out and end-game studies running at the same time).
+- **Third run, no gain:** the same ES from 2.123711, 120 min, seed 13, σ = 0.3 (a smaller step, since the
+  last successful steps of the second run were small): 1 448 evaluations, **no improvement** (best still
+  2.1237): around this point the 44-parameter ES finds no better step at the step sizes we can afford.
+  The submission stays at 2.123711. (The CPU was partly shared with the figure scripts of the same afternoon.)
 
 ## Finding — why samples are missed
 Checked with the best solution (official fitness 2.139):

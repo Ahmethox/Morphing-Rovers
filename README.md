@@ -334,6 +334,7 @@ a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](
 | + long official ES (44 parameters) | incl. random-feature morph read-out, ~290 evaluations | 2.139 |
 | + terminal guidance (Decision 19) | aim 14° beside the sample when d/d0 < 0.018 | 2.1253 |
 | + second official ES (Decision 22) | the 44 parameters of Decision 10 again, 60 min, 606 evaluations | **2.1237** |
+| (third official ES, Decision 22) | same 44 parameters, 120 min, σ 0.3, 1 448 evaluations: no improvement | 2.1237 |
 
 **Ablation** (`scripts/ablation.py`, Decision 17): the opposite view: start from the 2.139 solution (before the terminal
 guidance of Decision 19, which only changes the last steps of a route) and switch off *one* component, everything else unchanged (official fitness, all 30 scenarios).
