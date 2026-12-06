@@ -8,7 +8,8 @@ usage: python scripts/terminal_guidance.py           coarse grid, two stages lik
                                                      1. every (radius, offset) on map 5/5 only (cheap, parallel),
                                                      2. the candidates that collect that sample on all 30
        python scripts/terminal_guidance.py --fine    finer grid around the best coarse point, all 30 scenarios
-       python scripts/terminal_guidance.py --plot    figure docs/img/terminal_guidance.png (needs the coarse csv)
+       python scripts/terminal_guidance.py --plot    figure docs/img/terminal_guidance.png (needs the coarse csv
+                                                     and results/terminal_guidance_best.npy)
 Writes results/terminal_guidance[_fine].csv and results/terminal_guidance_best.npy (best candidate, if it beats
 the submission).
 """
@@ -46,7 +47,7 @@ def full(ev, c, base, label: str) -> float:
 
 
 def run(fine: bool) -> None:
-    x = controller.add_terminal_offset(trajectories.load_submission(), 0.0, 0.0)   # the submission without the rule
+    x = np.load("results/best_official_es.npy")    # the Decision 10 solution (2.1393) the grid was run on
     grid = [(r, o) for r in (FINE_RADII if fine else RADII) for o in (FINE_OFFSETS if fine else OFFSETS)]
     t0 = time.time()
     best = (np.inf, None, None)
@@ -54,7 +55,7 @@ def run(fine: bool) -> None:
     with evaluate.Evaluator() as ev:
         base = ev.scores(x)
         base_fitness = float(np.mean(base))
-        print(f"submission without the rule: map 5/5 {base[24]:.3f}, fitness {base_fitness:.6f}")
+        print(f"start (Decision 10 solution): map 5/5 {base[24]:.3f}, fitness {base_fitness:.6f}")
         stage1 = [None] * len(grid)
         if not fine:                                          # stage 1: only the target scenario
             stage1 = ev.candidate_scores([controller.add_terminal_offset(x, r, o) for r, o in grid], TARGET)
@@ -89,7 +90,7 @@ def plot(out: str = "docs/img/terminal_guidance.png") -> None:
     official = importlib.import_module("official.morphing-rovers")
     udp, _ = evaluate._load()
     border = udp.env.heightmap_sizes[TARGET[0]][1] - official.MIN_BORDER_DISTANCE      # x <= 2748 is allowed
-    sub = trajectories.load_submission()
+    sub = np.load("results/terminal_guidance_best.npy")              # the chromosome of Decision 19
     runs = [("without the rule (2.1393)", controller.add_terminal_offset(sub, 0.0, 0.0), "#257de0"),
             ("with the rule: r = 0.008, −14° (2.1253)", sub, "#f47230")]
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(13, 5.6), gridspec_kw={"width_ratios": [1, 1.25]})

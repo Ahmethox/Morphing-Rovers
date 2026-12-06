@@ -31,9 +31,10 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 | 10. Matja e ashpërsisë | Ndryshim 0.01 % i gjeneve e lëviz rezultatin 0.002–0.003: funksioni është "shkallë" shumë e imët. | shpjegon pse |
 | 11. Parashikimi përpara (look-ahead) | Ndërrim vetëm kur forma e re është më e mirë edhe 32 px përpara: −10 % në simulatorin e shpejtë, por rrjeti nuk e llogarit dot me lexim linear (Vendimi 14). | punë e ardhshme |
 | 12. Ablacion + ndjeshmëri | Fikim një komponent në kohë: format +0.55, ndërrimi +0.38, koha e ndërrimit +0.08; lexuesi me veçori të rastësishme 0. Zgjidhja është një "gropë" e ngushtë: 0.5–1 % ndryshim i fitimit kushton 0.01–0.03; 300 pika të rastësishme përreth japin 2.177 ± 0.0085, pra 2.139 (4.4 σ) nuk është vetëm fat (Vendimi 17). | çfarë ka rëndësi |
-| 13. Drejtim në fund (terminal guidance) | Afër mostrës roveri synon 14° anash saj dhe mbërrin me një kthesë, jo drejt. Kështu mbledh mostrën e hartës 5/5, që ndodhet 1.6 px jashtë zonës së lejuar (Vendimi 19). | **2.1253** (dorëzuar) |
+| 13. Drejtim në fund (terminal guidance) | Afër mostrës roveri synon 14° anash saj dhe mbërrin me një kthesë, jo drejt. Kështu mbledh mostrën e hartës 5/5, që ndodhet 1.6 px jashtë zonës së lejuar (Vendimi 19). | 2.1253 |
 | 14. Skenarë të rinj (held-out) | 60 skenarë të rinj në të njëjtat harta, kurrë të përdorur për akordim. Hapat strukturorë (GA + θ) japin po aq fitim; akordimi i fundit dhe drejtimi në fund jo (Vendimi 20). | sa është aftësi, sa përshtatje |
 | 15. Pragu θ afër fundit | Provuam që afër mostrës roveri të ndërrojë formë më rrallë ose më shpesh. Të dyja ishin më keq; θ konstant mbetet zgjidhja e duhur (Vendimi 21). | negativ |
+| 16. ES i dytë zyrtar | Pas rregullit të ri, të njëjtët 44 parametra u akorduan sërish 60 min me simulatorin zyrtar (Vendimi 22). Në skenarët e rinj nuk ndryshon asgjë: është përshtatje me 30 skenarët. | **2.1237** (dorëzuar) |
 
 ---
 
@@ -215,7 +216,7 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     Zgjodhëm r dhe offset me një rrjetë në dy faza: së pari vetëm harta 5/5 (e lirë), pastaj kandidatët që e
     mbledhin mostrën mbi të 30 skenarët. Rezultati është sistematik, jo fat: çdo offset nga −8° deri −25° e mbledh
     mostrën, çdo offset pozitiv e humbet (kufiri është në të djathtë të rrugës). Më e mira (r = 0.008, −14°):
-    **2.1393 → 2.1253**, 27 nga 30 mostra, asnjë skenar më keq. 0.0131 e fitimit vjen nga mostra e hartës 5/5
+    **2.1393 → 2.1253**, 27 nga 30 mostra, asnjë skenar më keq (pastaj ES-ja e dytë zyrtare: 2.1237). 0.0131 e fitimit vjen nga mostra e hartës 5/5
     (e qëndrueshme); 0.0008 e fundit nga një hap më pak në tri harta të tjera (zgjedhur mes 42 pikave, pra më
     pak e sigurt). Analizat e Vendimit 17 u bënë mbi zgjidhjen 2.139; rregulli ndryshon vetëm 1.8 % të fundit
     të çdo rruge, prandaj përfundimet e tyre mbeten.

@@ -30,8 +30,9 @@ def stages() -> list[tuple[str, np.ndarray]]:
         ("surrogate-ES forms", controller.steering_chromosome(forms=np.load("results/refined_forms.npy"))),
         ("GA on the fast simulator (+ theta)", controller.shape_chromosome(np.load("results/fast_ga_1.npy"))),
         ("official tuning, 6 parameters", np.load("results/best_tuned.npy")),
-        ("official ES, 44 parameters", controller.add_terminal_offset(sub, 0.0, 0.0)),
-        ("+ terminal guidance (submitted)", sub),
+        ("official ES, 44 parameters", np.load("results/best_official_es.npy")),
+        ("+ terminal guidance", np.load("results/terminal_guidance_best.npy")),
+        ("+ second official ES (submitted)", sub),
     ]
 
 

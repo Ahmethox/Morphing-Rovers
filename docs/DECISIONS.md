@@ -565,6 +565,22 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   worth a second rule that the student has to defend). The code and the test stay as a documented
   negative result, like DAgger (Decision 8).
 
+## Decision 22 — A second official ES on top of the terminal guidance
+- **Why:** the terminal guidance (Decision 19) changed the end of every route a little, so the 44 parameters of
+  the official ES (Decision 10: θ, gain, 4 mask scales, 38 read-out weights) were no longer tuned for the new
+  chromosome. The rule's own 4 genes are not part of the ES vector (checked: `build(0)` reproduces the
+  submission gene for gene), so the ES cannot undo it.
+- **What:** `scripts/official_es.py` from the Decision 19 chromosome, 60 min, seed 11, σ = 0.5 (a restart:
+  new seed, smaller step), all 30 scenarios per evaluation.
+- **Result:** 606 evaluations, 2.125329 → **2.123711** (`udp.fitness`, re-read from the submission file);
+  nothing in the first 30 min, then eight small steps. Per scenario: five better (2/1, 2/4, 3/3, 5/3, 5/5),
+  one slightly worse (6/1), 27/30 samples as before.
+- **Generalisation (Decision 20):** −0.0016 officially, −0.0000 ± 0.0005 on the 60 held-out scenarios (3
+  better, 2 worse): like the first official ES, this step is fitted to the 30 scenarios. It counts for the
+  competition, which scores exactly these 30, and we report it as such.
+- **Complexity:** O(E · 30 · T · c) for E evaluations; 606 · 30 = 18 180 scenario runs in 60 min on 8 cores
+  (partly shared with the held-out and end-game studies running at the same time).
+
 ## Finding — why samples are missed
 Checked with the best solution (official fitness 2.139):
 - **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);

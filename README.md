@@ -10,7 +10,7 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
 <!-- vsi:status:end -->
 
 ## Summary
-* **Result:** official fitness **2.125329** (the example chromosome scores 7.985, random search 9.36; 1.0 would
+* **Result:** official fitness **2.123711** (the example chromosome scores 7.985, random search 9.36; 1.0 would
   be perfect). 27 of the 30 samples are collected. Submission: `submission/morphing-rovers.json`.
 * **How:** a steering controller written by hand into the network weights, rover forms designed by a
   clustering of the terrain (velocity k-means), a 75×-faster 1-D simulator for the search, and a
@@ -21,7 +21,7 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
   a statistical comparison of the optimisers over seeds, an ablation and sensitivity study of the submitted
   solution (what each component is worth, how narrow the optimum is, how much of it is luck), and
   theory-vs-measurement checks of every complexity claim.
-* **Design log:** 21 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
+* **Design log:** 22 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
   Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
 
 ![the submitted rover on map 3, scenario 2](docs/img/rover_animation_map3_sc2.gif)
@@ -319,7 +319,8 @@ a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](
 | + morph threshold, GA on the fast simulator | morph only when slow (θ ≈ 0.35) | 2.167 |
 | + official fine tuning (6 parameters) | multi-fidelity (1+1)-ES, 299 evaluations | 2.140 |
 | + long official ES (44 parameters) | incl. random-feature morph read-out, ~290 evaluations | 2.139 |
-| + terminal guidance (Decision 19) | aim 14° beside the sample when d/d0 < 0.018 | **2.1253** |
+| + terminal guidance (Decision 19) | aim 14° beside the sample when d/d0 < 0.018 | 2.1253 |
+| + second official ES (Decision 22) | the 44 parameters of Decision 10 again, 60 min, 606 evaluations | **2.1237** |
 
 **Ablation** (`scripts/ablation.py`, Decision 17): the opposite view: start from the 2.139 solution (before the terminal
 guidance of Decision 19, which only changes the last steps of a route) and switch off *one* component, everything else unchanged (official fitness, all 30 scenarios).
@@ -437,7 +438,7 @@ The two big remaining sources of loss are the morph cooldown and steering throug
 decisions based on the terrain *ahead*. Our attempts to learn them (imitation learning, Decision 8;
 random-feature morph policy, Decision 9) have not beaten the hand-designed controller yet.
 
-**Best solution, every scenario** (`scripts/per_scenario.py`; score = (1 + d/d0) · T/T_min, mean = 2.1253):
+**Best solution, every scenario** (`scripts/per_scenario.py`; score = (1 + d/d0) · T/T_min, mean = 2.1237):
 
 <details><summary>table of the 30 scenarios</summary>
 
@@ -448,14 +449,14 @@ random-feature morph policy, Decision 9) have not beaten the hand-designed contr
 | 1 | 3 | 183 | yes | 1.963 | 0.000 | 1.963 |
 | 1 | 4 | 229 | yes | 1.830 | 0.000 | 1.830 |
 | 1 | 5 | 198 | yes | 1.478 | 0.000 | 1.478 |
-| 2 | 1 | 316 | no | 1.583 | 0.406 | 2.227 |
+| 2 | 1 | 316 | no | 1.583 | 0.396 | 2.210 |
 | 2 | 2 | 127 | yes | 2.095 | 0.000 | 2.095 |
 | 2 | 3 | 180 | yes | 2.050 | 0.000 | 2.050 |
-| 2 | 4 | 188 | yes | 2.453 | 0.000 | 2.453 |
+| 2 | 4 | 188 | yes | 2.447 | 0.000 | 2.447 |
 | 2 | 5 | 84 | yes | 2.584 | 0.000 | 2.584 |
 | 3 | 1 | 159 | yes | 2.296 | 0.000 | 2.296 |
 | 3 | 2 | 70 | yes | 2.651 | 0.000 | 2.651 |
-| 3 | 3 | 317 | no | 1.580 | 0.143 | 1.806 |
+| 3 | 3 | 317 | no | 1.580 | 0.138 | 1.798 |
 | 3 | 4 | 142 | yes | 2.056 | 0.000 | 2.056 |
 | 3 | 5 | 51 | yes | 2.529 | 0.000 | 2.529 |
 | 4 | 1 | 119 | yes | 2.160 | 0.000 | 2.160 |
@@ -465,10 +466,10 @@ random-feature morph policy, Decision 9) have not beaten the hand-designed contr
 | 4 | 5 | 23 | yes | 1.419 | 0.000 | 1.419 |
 | 5 | 1 | 163 | yes | 2.117 | 0.000 | 2.117 |
 | 5 | 2 | 103 | yes | 2.503 | 0.000 | 2.503 |
-| 5 | 3 | 123 | yes | 1.940 | 0.000 | 1.940 |
+| 5 | 3 | 123 | yes | 1.932 | 0.000 | 1.932 |
 | 5 | 4 | 139 | yes | 2.199 | 0.000 | 2.199 |
-| 5 | 5 | 197 | yes | 2.150 | 0.000 | 2.150 |
-| 6 | 1 | 186 | yes | 2.410 | 0.000 | 2.410 |
+| 5 | 5 | 197 | yes | 2.135 | 0.000 | 2.135 |
+| 6 | 1 | 186 | yes | 2.415 | 0.000 | 2.415 |
 | 6 | 2 | 98 | yes | 2.129 | 0.000 | 2.129 |
 | 6 | 3 | 191 | yes | 1.458 | 0.000 | 1.458 |
 | 6 | 4 | 170 | yes | 1.140 | 0.000 | 1.140 |
@@ -478,7 +479,7 @@ random-feature morph policy, Decision 9) have not beaten the hand-designed contr
 
 **All 30 paths of the submitted rover** (`scripts/rover_paths.py`; recorded with the official `Record` class
 inside `udp.run_single_scenario`, so the picture *is* the official run: the recorded scores average exactly
-2.125329). The colour of the line is the active form. The rover drives almost straight, because the
+2.123711). The colour of the line is the active form. The rover drives almost straight, because the
 controller always turns towards the sample; the colour changes show where it morphs (25 times per run on
 average). The three misses are visible: on map 2/1, map 3/3 and map 6/5 the rover is still on its way when
 the 500 steps run out. These pictures also found the map 5/5 problem: before Decision 19 the rover came within
@@ -573,7 +574,7 @@ Every number above was tuned on the same 30 official scenarios. To see how much 
 250–3 500 px apart like the official ones) and runs the *unchanged* official simulator on them (it writes the
 new positions into the official scenario table, runs `run_single_scenario`, and restores the table; a test
 checks that an official pair gives exactly the official score). Every stage of 4.1 is scored on both sets
-(`scripts/heldout_study.py`, 630 simulations, 3 min); consecutive stages are compared scenario by scenario.
+(`scripts/heldout_study.py`, 720 simulations, 2 min); consecutive stages are compared scenario by scenario.
 
 | step | change, official 30 | change, 60 new (± 1 paired SE) | new scenarios better / worse |
 |---|---|---|---|
@@ -583,6 +584,7 @@ checks that an official pair gives exactly the official score). Every stage of 4
 | → official tuning, 6 parameters | −0.027 | −0.014 ± 0.007 | 18 / 13 |
 | → official ES, 44 parameters | −0.0011 | −0.0001 ± 0.0005 | 1 / 2 |
 | → terminal guidance (Decision 19) | −0.0139 | **0.0000** | 0 / 0 |
+| → second official ES (Decision 22) | −0.0016 | −0.0000 ± 0.0005 | 3 / 2 |
 
 ![held-out scenarios](docs/img/heldout.png)
 
@@ -593,8 +595,8 @@ checks that an official pair gives exactly the official score). Every stage of 4
   half of its gain.
 * The k-means forms help on new scenarios too, but much less (−0.15 instead of −0.46) and not everywhere
   (28 better, 31 worse): the official scenarios cross terrain where the all-ones form is particularly slow.
-* The last two steps are fitted to the 30 official scenarios. The long official ES (Decision 10) is invisible
-  on new scenarios; the terminal guidance changes *nothing* there: none of the 60 new samples lies at the
+* The official ES steps are fitted to the 30 official scenarios: both the long ES of Decision 10 and the
+  second one of Decision 22 are invisible on new scenarios; the terminal guidance changes *nothing* there: none of the 60 new samples lies at the
   border, and its one-step gains on three other official maps do not repeat. It is a targeted fix for one
   quirk of the official scenario set, which is exactly what the competition scores, and it costs nothing
   elsewhere.
@@ -642,10 +644,10 @@ ahead, not on how much road is left.
    robust optimum (Decision 17).
 10. **Held-out scenarios separate skill from fitting.** On 60 new scenarios of the same maps the
    structural steps carry over (GA + θ: −0.046 ± 0.017, as much as officially), the official tuning about half,
-   and the last two steps (long official ES, terminal guidance) not at all: they are fitted to the 30 official
+   and the last steps (both official ES runs, terminal guidance) not at all: they are fitted to the 30 official
    scenarios, which is what the competition scores, but they are not better rovers (Decision 20).
 
-Best solution: official fitness **2.1253**. **27 of 30 samples** are reached within the 500 steps; in the other 3
+Best solution: official fitness **2.1237**. **27 of 30 samples** are reached within the 500 steps; in the other 3
 (map 2/scenario 1, map 3/3, map 6/5) the route is too long for 500 steps. The map 5/5 sample lies 1.6 px
 *outside* the area the official code allows; a straight approach crosses the border first, and the terminal
 guidance of Decision 19 (aim 14° beside the sample in the last 1.8 % of the route) collects it (details in
@@ -668,7 +670,7 @@ What the numbers above do **not** show, and why:
    rankings measured only on the fast simulator (4.2, Decision 15) are rankings *of the search methods on that
    surrogate*, from one start point and one budget (2 000 evaluations).
 3. **No train/test split for the submission.** The competition scores the same 30 fixed scenarios that we
-   tuned on, so 2.125 is the value of the official objective, not an estimate of performance on unseen
+   tuned on, so 2.124 is the value of the official objective, not an estimate of performance on unseen
    scenarios. The held-out study (4.6) measures this directly on new scenarios of the *same six maps*: the
    last tuning steps do not carry over. New maps (other terrain) were not available and are not covered.
    Where we did tune on a subset, the other scenarios got worse (conclusion 5), and the submitted point is a
@@ -708,7 +710,7 @@ What the numbers above do **not** show, and why:
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
 | `tests/` | 197 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
-| `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.125329) |
+| `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
 ## Reproducing the results
@@ -732,8 +734,9 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
-| 19 terminal guidance | `terminal_guidance.py [--fine]` | submission without the rule (2.1393) → `terminal_guidance*.csv`, `terminal_guidance_best.npy` (2.1253); `--plot` → `docs/img/terminal_guidance.png` |
+| 19 terminal guidance | `terminal_guidance.py [--fine]` | `best_official_es.npy` (2.1393) → `terminal_guidance*.csv`, `terminal_guidance_best.npy` (2.1253); `--plot` → `docs/img/terminal_guidance.png` |
 | 20 held-out scenarios | `heldout_study.py [per_map] [seed]` (`--plot` redraws) | stages of 4.1 → `heldout.csv`, `docs/img/heldout.png` |
+| 22 second official ES | `official_es.py results/terminal_guidance_best.npy 3600 results/best_official_es_tg.npy 11 0.5` | → `best_official_es_tg.npy` (2.1237) |
 | 21 end-game threshold | `endgame_morph.py [--more]` | submission + held-out scenarios → `endgame_morph*.csv` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
