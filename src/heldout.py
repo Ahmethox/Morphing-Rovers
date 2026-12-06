@@ -12,6 +12,8 @@ Time: one held-out scenario = one official run, O(T * c). Drawing the scenarios 
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import numpy as np
 
 import evaluate
@@ -73,19 +75,27 @@ def scenario_table():
     return udp.run_single_scenario.__func__.__globals__["SCENARIO_POSITIONS"]
 
 
-def run(x, map_id: int, start, goal) -> tuple[float, float]:
-    """Official result (d/d0, T/T_min) of chromosome x on a new scenario of map `map_id` (d = 0: reached)."""
+@contextmanager
+def scenario_slot(map_id: int, start, goal):
+    """`with scenario_slot(m, start, goal) as s:` official scenario (m, s) has this start and goal inside the
+    block; the official table is restored afterwards, also after an error."""
     import torch
-    udp, official = evaluate._load()
     slot = scenario_table()[map_id][0]
     saved = slot.clone()
     slot[:] = torch.tensor([start[0], start[1], goal[0], goal[1]], dtype=slot.dtype)
     try:
-        with torch.inference_mode():
-            rover = official.Rover(np.asarray(x, dtype=float))
-            d, t = udp.run_single_scenario(rover, map_id, 0)
+        yield 0
     finally:
-        slot[:] = saved                          # the official table is unchanged afterwards
+        slot[:] = saved
+
+
+def run(x, map_id: int, start, goal) -> tuple[float, float]:
+    """Official result (d/d0, T/T_min) of chromosome x on a new scenario of map `map_id` (d = 0: reached)."""
+    import torch
+    udp, official = evaluate._load()
+    with scenario_slot(map_id, start, goal) as s, torch.inference_mode():
+        rover = official.Rover(np.asarray(x, dtype=float))
+        d, t = udp.run_single_scenario(rover, map_id, s)
     return float(d), float(t)
 
 

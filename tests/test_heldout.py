@@ -60,3 +60,13 @@ def test_official_lengths_follow_the_official_distances():
         assert x0 <= g[0] <= x1 and y0 <= g[1] <= y1
     uniform = heldout.random_scenarios(5, seed=3)
     assert np.mean([np.linalg.norm(g - s) for _, s, g in a]) > np.mean([np.linalg.norm(g - s) for _, s, g in uniform])
+
+
+def test_recorded_new_path_matches_the_held_out_score():
+    m, start, goal = heldout.random_scenarios(1, seed=11)[3]
+    before = heldout.scenario_table().clone()
+    x = trajectories.load_submission()
+    p = trajectories.record_new(x, m, start, goal)
+    assert p.score == pytest.approx(heldout.score(x, m, start, goal), abs=1e-9)
+    assert np.allclose(p.xy[0], start, atol=1e-3) and p.scenario_id == -1
+    assert heldout.scenario_table().equal(before)

@@ -74,6 +74,16 @@ def record(x, map_id: int, scenario_id: int) -> RoverPath:
                      start=start, goal=goal, d=float(d), t=float(t))
 
 
+def record_new(x, map_id: int, start, goal) -> RoverPath:
+    """Like record, on a new scenario of map `map_id` (heldout.scenario_slot: same official simulator)."""
+    import heldout
+    with heldout.scenario_slot(map_id, start, goal) as s:
+        path = record(x, map_id, s)
+    path.start, path.goal = np.asarray(start, dtype=float), np.asarray(goal, dtype=float)
+    path.scenario_id = -1                                     # not an official scenario
+    return path
+
+
 def _record_job(args):
     x, m, s = args
     return record(x, m, s)
