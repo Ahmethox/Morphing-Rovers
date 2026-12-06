@@ -82,7 +82,7 @@ def _record_job(args):
 def record_all(x, scenarios=evaluate.ALL_SCENARIOS, workers: int | None = None) -> list[RoverPath]:
     """Paths of every scenario in the list, recorded in parallel (same order as `scenarios`)."""
     with evaluate.Evaluator(workers) as ev:
-        return ev._map(_record_job, [(np.asarray(x, dtype=float), m, s) for m, s in scenarios])
+        return ev.map(_record_job, [(np.asarray(x, dtype=float), m, s) for m, s in scenarios])
 
 
 def load_submission(path: str = "submission/morphing-rovers.json") -> np.ndarray:

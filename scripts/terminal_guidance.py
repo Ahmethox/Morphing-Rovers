@@ -8,6 +8,7 @@ usage: python scripts/terminal_guidance.py           coarse grid, two stages lik
                                                      1. every (radius, offset) on map 5/5 only (cheap, parallel),
                                                      2. the candidates that collect that sample on all 30
        python scripts/terminal_guidance.py --fine    finer grid around the best coarse point, all 30 scenarios
+       python scripts/terminal_guidance.py --plot    figure docs/img/terminal_guidance.png (needs the coarse csv)
 Writes results/terminal_guidance[_fine].csv and results/terminal_guidance_best.npy (best candidate, if it beats
 the submission).
 """
@@ -56,7 +57,7 @@ def run(fine: bool) -> None:
         print(f"submission without the rule: map 5/5 {base[24]:.3f}, fitness {base_fitness:.6f}")
         stage1 = [None] * len(grid)
         if not fine:                                          # stage 1: only the target scenario
-            stage1 = ev._map(evaluate._job, [(controller.add_terminal_offset(x, r, o), *TARGET) for r, o in grid])
+            stage1 = ev.candidate_scores([controller.add_terminal_offset(x, r, o) for r, o in grid], TARGET)
         for (r, o), s1 in zip(grid, stage1):
             row = {"radius": r, "offset_deg": o, "map5_sc5": "" if s1 is None else round(s1, 4), "fitness": ""}
             if s1 is None or s1 < MISS:
@@ -73,5 +74,71 @@ def run(fine: bool) -> None:
               f"(submission {base_fitness:.6f}); saved results/terminal_guidance_best.npy")
 
 
+def read_csv(path: str) -> list:
+    with open(path, encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def plot(out: str = "docs/img/terminal_guidance.png") -> None:
+    """(a) the last steps on map 5/5 without and with the rule, (b) the coarse grid: who collects the sample."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Circle
+    import importlib
+    official = importlib.import_module("official.morphing-rovers")
+    udp, _ = evaluate._load()
+    border = udp.env.heightmap_sizes[TARGET[0]][1] - official.MIN_BORDER_DISTANCE      # x <= 2748 is allowed
+    sub = trajectories.load_submission()
+    runs = [("without the rule (2.1393)", controller.add_terminal_offset(sub, 0.0, 0.0), "#257de0"),
+            ("with the rule: r = 0.008, −14° (2.1253)", sub, "#f47230")]
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(13, 5.6), gridspec_kw={"width_ratios": [1, 1.25]})
+
+    goal = None
+    for label, x, colour in runs:
+        p = trajectories.record(x, *TARGET)
+        goal = p.goal
+        tail = p.xy[-14:]
+        ax.plot(tail[:, 0], tail[:, 1], "-o", color=colour, ms=5, lw=2, label=f"{label}: {p.outcome}")
+        ax.plot(*tail[-1], "o", ms=11, mfc="none", mec=colour, mew=2.5)
+    ax.axvspan(border, border + 30, color="#888888", alpha=0.25, lw=0)
+    ax.axvline(border, color="#555555", lw=1.2)
+    ax.text(border + 0.6, goal[1] + 30, "outside the\nallowed area\n(x > 2748)", fontsize=9, color="#333333")
+    ax.add_patch(Circle(goal, official.SAMPLE_RADIUS, fill=False, ls="--", lw=1.5, color="black"))
+    ax.plot(*goal, "*", ms=14, mfc="white", mec="black")
+    ax.set_xlim(goal[0] - 40, goal[0] + 12); ax.set_ylim(goal[1] - 12, goal[1] + 55)
+    ax.set_aspect("equal")
+    ax.set_xlabel("x (px)"); ax.set_ylabel("y (px)")
+    ax.set_title("(a) map 5/5: last 13 steps; dashed circle = sample radius 6 px", fontsize=11)
+    ax.legend(loc="lower left", fontsize=9)
+
+    rows = read_csv("results/terminal_guidance.csv")
+    radii = sorted({float(r["radius"]) for r in rows})
+    offsets = sorted({int(r["offset_deg"]) for r in rows})
+    grid = np.full((len(offsets), len(radii)), np.nan)
+    for r in rows:
+        if r["fitness"]:
+            grid[offsets.index(int(r["offset_deg"])), radii.index(float(r["radius"]))] = float(r["fitness"])
+    cmap = plt.get_cmap("Blues_r").copy()
+    cmap.set_bad("#d9d9d9")                                   # missed: grey, not the scale
+    im = bx.imshow(np.ma.masked_invalid(grid), cmap=cmap, vmin=2.12, vmax=2.35, aspect="auto", origin="lower")
+    for i, o in enumerate(offsets):
+        for j, rad in enumerate(radii):
+            v = grid[i, j]
+            bx.text(j, i, "missed" if np.isnan(v) else f"{v:.3f}", ha="center", va="center", fontsize=8,
+                    color="#555555" if np.isnan(v) else ("white" if v < 2.2 else "black"))
+    bx.set_xticks(range(len(radii)), [f"{r:g}" for r in radii]); bx.set_yticks(range(len(offsets)), offsets)
+    bx.set_xlabel("radius r (relative distance d/d0 where the offset starts)")
+    bx.set_ylabel("offset (degrees beside the sample)")
+    bx.set_title("(b) coarse grid: official fitness when the map 5/5 sample is collected", fontsize=11)
+    fig.colorbar(im, ax=bx, label="official fitness (30 scenarios)", shrink=0.85)
+    fig.tight_layout()
+    fig.savefig(out, dpi=110)
+    print(f"wrote {out}")
+
+
 if __name__ == "__main__":
-    run(fine="--fine" in sys.argv)
+    if "--plot" in sys.argv:
+        plot()
+    else:
+        run(fine="--fine" in sys.argv)

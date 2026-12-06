@@ -30,6 +30,14 @@ def test_recorded_score_is_the_official_scenario_score(submission, path):
     assert path.score == pytest.approx(evaluate.scenario_score(submission, 5, 3), abs=1e-12)
 
 
+def test_candidate_scores_are_the_official_scenario_scores(submission):
+    import controller
+    cands = [submission, controller.add_terminal_offset(submission, 0.0, 0.0)]
+    ev = evaluate.Evaluator(workers=1)
+    assert ev.candidate_scores(cands, (5, 3)) == [evaluate.scenario_score(c, 5, 3) for c in cands]
+    assert ev.simulations == 2
+
+
 def test_path_starts_at_the_landing_site_and_ends_at_the_sample(path):
     official = importlib.import_module("official.morphing-rovers")
     assert np.allclose(path.xy[0], path.start)

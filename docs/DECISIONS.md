@@ -453,6 +453,7 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   | the (1+1)-ES 1/5-rule loop copied inside `masks.refine_es` | `refine_es` calls `optimizers.one_plus_one_es` | reference test: the old loop and the new call give bit-identical forms and history |
   | the replay loop in `run_track`, `run_track_lookahead` and `lookahead_information.run_rule` | one loop, `run_track(..., gate=G)`; the other two only build the gate | 1 300 replays old vs new: 0 differences; an independent replay in the tests |
   | `pickle.load(open(...))` in 11 scripts (file never closed) | `fastsim.load_tracks` | round-trip test; `dp_bound.py` reproduces 2.153 / 1.835 / 1.429 |
+  | two-stage screening reached into the private `Evaluator._map` with `_job` (2 scripts, + the path recorder) | `Evaluator.candidate_scores(candidates, scenario)`, public `Evaluator.map` (added on 2026-12-06) | test: equal to `scenario_score` for every candidate, simulations counted |
 
   Also: two scripts read θ by hand as `b_out[0] / 10` (now `controller.read_theta`), one script wrote a
   pickle without closing the file, and `random_search` rounded the integer genes by hand (now

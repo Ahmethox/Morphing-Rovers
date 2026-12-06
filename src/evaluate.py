@@ -72,9 +72,16 @@ class Evaluator:
     def scores(self, x, scenarios=ALL_SCENARIOS) -> list[float]:
         """Official score of x on every scenario in the list (same order), in parallel."""
         self.simulations += len(scenarios)
-        return self._map(_job, [(np.asarray(x, dtype=float), m, s) for m, s in scenarios])
+        return self.map(_job, [(np.asarray(x, dtype=float), m, s) for m, s in scenarios])
 
-    def _map(self, fn, jobs: list) -> list:
+    def candidate_scores(self, candidates, scenario) -> list[float]:
+        """Official score of every candidate on one scenario (map, scenario), in parallel: the cheap first
+        stage of a two-stage screening (scripts/screen_scenario.py, scripts/terminal_guidance.py)."""
+        m, s = scenario
+        self.simulations += len(candidates)
+        return self.map(_job, [(np.asarray(c, dtype=float), m, s) for c in candidates])
+
+    def map(self, fn, jobs: list) -> list:
         """fn over the jobs, in the worker pool (started on first use) unless there is only one."""
         if self.workers <= 1 or len(jobs) == 1:
             return [fn(j) for j in jobs]
@@ -86,7 +93,7 @@ class Evaluator:
         """fastsim tracks along the paths the official rover with chromosome x drives, one per scenario,
         built in parallel (one official rollout + the terrain patches per scenario)."""
         self.simulations += len(scenarios)
-        return self._map(_track_job, [(np.asarray(x, dtype=float), m, s, res) for m, s in scenarios])
+        return self.map(_track_job, [(np.asarray(x, dtype=float), m, s, res) for m, s in scenarios])
 
     def __call__(self, x, scenarios=ALL_SCENARIOS) -> float:
         return float(np.mean(self.scores(x, scenarios)))

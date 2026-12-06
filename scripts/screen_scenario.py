@@ -17,7 +17,7 @@ import sys, time
 import _paths  # noqa: F401  (src/ on the path, repository root as working directory)
 import numpy as np
 import layout
-from evaluate import Evaluator, scenario_score, _job  # _job: one (x, map, scenario) simulation
+from evaluate import Evaluator, scenario_score
 
 if __name__ == "__main__":
     x0, n, eps, out = np.load(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
@@ -39,8 +39,7 @@ if __name__ == "__main__":
         s0 = scenario_score(x0, m, s)
         print(f"start: all 30 {f0:.4f}, target scenario {s0:.4f}", flush=True)
         cands = [perturb() for _ in range(n)]
-        target = ev._map(_job, [(y, m, s) for y in cands])
-        ev.simulations += n
+        target = ev.candidate_scores(cands, (m, s))
         # a missed sample scores (1 + d/d0) * 500 / T_min; collecting it means T < 500 steps and no penalty,
         # i.e. a clearly lower score (a slightly smaller final distance is not enough)
         passed = [y for y, v in zip(cands, target) if v < 0.98 * s0]

@@ -297,6 +297,13 @@ border) collects the sample at every radius tried, every positive offset misses 
 
 ![terminal guidance](docs/img/diag_terminal_guidance.png)
 
+![terminal guidance: last steps and grid](docs/img/terminal_guidance.png)
+
+*(a) The last 13 steps on map 5/5: without the rule the rover crosses x = 2748 inside the sample radius and the
+run ends as "left the area"; with the rule it bends slightly and stops inside. (b) The coarse grid
+(`scripts/terminal_guidance.py --plot`): offsets from −5° to −25° collect the sample at every radius, positive
+offsets never do; the larger the radius and the offset, the more the other 29 routes suffer.*
+
 ### 4. Experiments and results
 All numbers are the official fitness (mean over the 30 scenarios, lower is better, 1.0 = ideal), measured on
 a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -649,7 +656,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 184 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 185 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.125329) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -674,7 +681,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 14, 16 look-ahead morphing, radial forms | `lookahead_study.py`, `lookahead_information.py`, `radial_forms.py` | `tracks.pkl` → `docs/img/lookahead.png` |
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
-| 19 terminal guidance | `terminal_guidance.py [--fine]` | submission without the rule (2.1393) → `terminal_guidance*.csv`, `terminal_guidance_best.npy` (2.1253) |
+| 19 terminal guidance | `terminal_guidance.py [--fine]` | submission without the rule (2.1393) → `terminal_guidance*.csv`, `terminal_guidance_best.npy` (2.1253); `--plot` → `docs/img/terminal_guidance.png` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html` |
