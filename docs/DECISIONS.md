@@ -532,6 +532,15 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Complexity:** drawing n scenarios: expected O(n / p) draws, p = acceptance rate of the goal (about one
   half here). Scoring: one official run per stage and scenario, O(K · (30 + n) · T · c) for K stages;
   7 · 90 = 630 runs, 3 min on 8 cores.
+- **Check of our own sampling (same day):** the uniform distance with rejection prefers short routes (a long
+  route fits on the map less often): mean T_min 91 steps against 150 officially. `random_scenarios(...,
+  lengths="official")` keeps a distance drawn from the official ones (± 10 %) fixed and redraws only the start
+  and the direction (mean T_min 155). Same seven steps on that set: GA −0.033 ± 0.012, official tuning
+  −0.010 ± 0.005, k-means −0.130 ± 0.049, first official ES −0.0015 ± 0.0017, terminal guidance
+  −0.0002 ± 0.0002, second official ES +0.0002 ± 0.0012: the conclusions do not depend on the route lengths.
+  The levels still differ (1.90 vs 2.12): with equal lengths, the reached official runs are slower on five
+  of the six maps (T/T_min 2.11 vs 1.88; map 4: 2.16 vs 1.68, map 3: 2.38 vs 2.02; map 2 similar), i.e. the
+  official routes cross slow terrain more often.
 - **Alternatives / limits:** new *maps* would be the stronger test but only the six official height maps
   exist; 60 scenarios give standard errors of 0.0005–0.06 for the changes, enough to separate "carries over"
   from "does not" for every step; the absolute levels are not comparable (random scenarios are easier: 59 of

@@ -47,3 +47,16 @@ def test_run_and_score_agree():
     start, goal = evaluate.scenario_positions(5, 3)
     d, t = heldout.run(x, 5, start, goal)
     assert d == 0.0 and heldout.score(x, 5, start, goal) == pytest.approx((1 + d) * t)
+
+
+def test_official_lengths_follow_the_official_distances():
+    pool = heldout.official_distances()
+    a = heldout.random_scenarios(5, seed=3, lengths="official")
+    assert len(a) == 30
+    for m, s, g in a:
+        d = np.linalg.norm(g - s)
+        assert np.min(np.abs(d / pool - 1)) <= 0.1 + 1e-9          # within 10 % of some official distance
+        x0, x1, y0, y1 = heldout.allowed_box(m)
+        assert x0 <= g[0] <= x1 and y0 <= g[1] <= y1
+    uniform = heldout.random_scenarios(5, seed=3)
+    assert np.mean([np.linalg.norm(g - s) for _, s, g in a]) > np.mean([np.linalg.norm(g - s) for _, s, g in uniform])

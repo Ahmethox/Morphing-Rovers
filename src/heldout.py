@@ -29,22 +29,40 @@ def allowed_box(map_id: int) -> tuple[float, float, float, float]:
     return b, width - b, b, height - b
 
 
-def random_scenarios(per_map: int = 10, seed: int = 2026) -> list[tuple[int, np.ndarray, np.ndarray]]:
+def official_distances() -> np.ndarray:
+    """Start-to-sample distances (px) of the 30 official scenarios."""
+    return np.array([np.linalg.norm(b - a) for a, b in
+                     (evaluate.scenario_positions(m, s) for m, s in evaluate.ALL_SCENARIOS)])
+
+
+def random_scenarios(per_map: int = 10, seed: int = 2026,
+                     lengths: str = "uniform") -> list[tuple[int, np.ndarray, np.ndarray]]:
     """per_map random (map_id, start, goal) triples per map, reproducible from the seed.
 
-    The start is uniform in the allowed area; the goal is at a uniform distance in [MIN, MAX] in a uniform
-    direction, redrawn until it is inside the allowed area too (rejection sampling).
+    The start is uniform in the allowed area and the direction uniform; the goal must be inside the allowed
+    area too. lengths = "uniform": distance uniform in [MIN, MAX], the whole triple redrawn until it fits
+    (simple, but long routes fit less often, so the set is biased towards short routes).
+    lengths = "official": distance = an official distance x uniform(0.9, 1.1), kept fixed while only the start
+    and the direction are redrawn, so the lengths follow the official ones.
     """
     rng = np.random.default_rng(seed)
+    pool = official_distances() if lengths == "official" else None
     out = []
     for m in range(6):
         x0, x1, y0, y1 = allowed_box(m)
         while sum(1 for s in out if s[0] == m) < per_map:
-            start = rng.uniform([x0, y0], [x1, y1])
-            angle, dist = rng.uniform(0, 2 * np.pi), rng.uniform(MIN_DISTANCE, MAX_DISTANCE)
-            goal = start + dist * np.array([np.cos(angle), np.sin(angle)])
-            if x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1:
-                out.append((m, start, goal))
+            if pool is None:                                  # (order of the draws kept: same scenarios as before)
+                start = rng.uniform([x0, y0], [x1, y1])
+                angle, dist = rng.uniform(0, 2 * np.pi), rng.uniform(MIN_DISTANCE, MAX_DISTANCE)
+                tries = [(start, angle)]
+            else:
+                dist = rng.choice(pool) * rng.uniform(0.9, 1.1)
+                tries = ((rng.uniform([x0, y0], [x1, y1]), rng.uniform(0, 2 * np.pi)) for _ in range(1000))
+            for start, angle in tries:
+                goal = start + dist * np.array([np.cos(angle), np.sin(angle)])
+                if x0 <= goal[0] <= x1 and y0 <= goal[1] <= y1:
+                    out.append((m, start, goal))
+                    break
     return out
 
 

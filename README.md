@@ -19,8 +19,12 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
 * **Analysis:** exact lower bounds (Dijkstra for steering, dynamic programming for the morph timing), a
   measured explanation of why surrogate models stop helping (the objective is rough at the 0.01 % scale),
   a statistical comparison of the optimisers over seeds, an ablation and sensitivity study of the submitted
-  solution (what each component is worth, how narrow the optimum is, how much of it is luck), and
-  theory-vs-measurement checks of every complexity claim.
+  solution (what each component is worth, how narrow the optimum is, how much of it is luck), a held-out
+  test on 60 new scenarios of the same maps that separates real skill from fitting to the 30 official ones
+  (4.6), and theory-vs-measurement checks of every complexity claim.
+* **Pictures of the real runs:** every official run is recorded step by step (`src/trajectories.py`); a
+  figure of all 30 paths, animations, and an offline replay page (`docs/viewer/rover_viewer.html`). They
+  showed why the map 5/5 sample was missed, which led to the terminal guidance (Decision 19).
 * **Design log:** 22 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
   Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
 
@@ -576,15 +580,20 @@ new positions into the official scenario table, runs `run_single_scenario`, and 
 checks that an official pair gives exactly the official score). Every stage of 4.1 is scored on both sets
 (`scripts/heldout_study.py`, 720 simulations, 2 min); consecutive stages are compared scenario by scenario.
 
-| step | change, official 30 | change, 60 new (± 1 paired SE) | new scenarios better / worse |
+| step | change, official 30 | 60 new, uniform lengths (± 1 paired SE; better / worse) | 60 new, official lengths |
 |---|---|---|---|
-| all-ones → k-means forms | −0.457 | −0.155 ± 0.065 | 28 / 31 |
-| → surrogate-ES forms | −0.021 | −0.009 ± 0.016 | 23 / 21 |
-| → GA on the fast simulator (+ θ) | −0.040 | **−0.046 ± 0.017** | 39 / 19 |
-| → official tuning, 6 parameters | −0.027 | −0.014 ± 0.007 | 18 / 13 |
-| → official ES, 44 parameters | −0.0011 | −0.0001 ± 0.0005 | 1 / 2 |
-| → terminal guidance (Decision 19) | −0.0139 | **0.0000** | 0 / 0 |
-| → second official ES (Decision 22) | −0.0016 | −0.0000 ± 0.0005 | 3 / 2 |
+| all-ones → k-means forms | −0.457 | −0.155 ± 0.065 (28 / 31) | −0.130 ± 0.049 (37 / 22) |
+| → surrogate-ES forms | −0.021 | −0.009 ± 0.016 (23 / 21) | −0.006 ± 0.012 (29 / 24) |
+| → GA on the fast simulator (+ θ) | −0.040 | **−0.046 ± 0.017** (39 / 19) | **−0.033 ± 0.012** (37 / 21) |
+| → official tuning, 6 parameters | −0.027 | −0.014 ± 0.007 (18 / 13) | −0.010 ± 0.005 (26 / 20) |
+| → official ES, 44 parameters | −0.0011 | −0.0001 ± 0.0005 (1 / 2) | −0.0015 ± 0.0017 (5 / 5) |
+| → terminal guidance (Decision 19) | −0.0139 | **0.0000** (0 / 0) | −0.0002 ± 0.0002 (2 / 0) |
+| → second official ES (Decision 22) | −0.0016 | −0.0000 ± 0.0005 (3 / 2) | +0.0002 ± 0.0012 (4 / 5) |
+
+The first set draws the distance uniformly in 250–3 500 px and redraws the whole scenario until it fits on the
+map; long routes fit less often, so its routes are short (mean T_min 91 steps against 150 officially). The
+second set (`heldout_study.py 10 2026 official`) takes each distance from the official ones (± 10 %) and
+redraws only the start and the direction (mean T_min 155): the conclusions are the same.
 
 ![held-out scenarios](docs/img/heldout.png)
 
@@ -600,8 +609,11 @@ checks that an official pair gives exactly the official score). Every stage of 4
   border, and its one-step gains on three other official maps do not repeat. It is a targeted fix for one
   quirk of the official scenario set, which is exactly what the competition scores, and it costs nothing
   elsewhere.
-* The absolute levels differ (1.86 vs 2.13; 59 of 60 new samples are reached): the official scenarios are
-  harder than random ones, so only the *changes* are comparable.
+* The absolute levels differ (1.86 / 1.90 vs 2.12): the official scenarios are harder than random ones, and
+  not only because they are longer. With the same route lengths, 55 of 60 new samples are reached and the
+  reached runs are faster on five of the six maps (T/T_min 1.88 vs 2.11 on average; map 4: 1.68 vs 2.16,
+  map 3: 2.02 vs 2.38; only map 2 is similar): the official routes cross slow terrain more often. So only
+  the *changes* are comparable.
 
 #### 4.7 Should the morph threshold change near the end of the route? (Decision 21)
 `controller.add_endgame_threshold(x, r, δ)` lowers the threshold to θ − δ once d/d0 < r (a second free neuron,
@@ -709,7 +721,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 197 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 198 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -735,7 +747,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | missed samples | `screen_scenario.py results/best_official_es.npy <N> <eps> <out>` | two-stage screening on map 5/5 |
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
 | 19 terminal guidance | `terminal_guidance.py [--fine]` | `best_official_es.npy` (2.1393) → `terminal_guidance*.csv`, `terminal_guidance_best.npy` (2.1253); `--plot` → `docs/img/terminal_guidance.png` |
-| 20 held-out scenarios | `heldout_study.py [per_map] [seed]` (`--plot` redraws) | stages of 4.1 → `heldout.csv`, `docs/img/heldout.png` |
+| 20 held-out scenarios | `heldout_study.py [per_map] [seed] [uniform\|official]` (`--plot` redraws) | stages of 4.1 → `heldout[_official].csv`, `docs/img/heldout.png` |
 | 22 second official ES | `official_es.py results/terminal_guidance_best.npy 3600 results/best_official_es_tg.npy 11 0.5` | → `best_official_es_tg.npy` (2.1237) |
 | 21 end-game threshold | `endgame_morph.py [--more]` | submission + held-out scenarios → `endgame_morph*.csv` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |

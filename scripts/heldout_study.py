@@ -4,8 +4,9 @@ Every stage of the solution is scored on the 30 official scenarios and on new ra
 maps (same simulator, same scoring). Consecutive stages are compared scenario by scenario (paired), which
 removes most of the scenario-to-scenario noise.
 
-usage: python scripts/heldout_study.py [per_map=10] [seed=2026]      (--plot: only redraw from the csv)
-Writes results/heldout.csv (one row per stage) and docs/img/heldout.png.
+usage: python scripts/heldout_study.py [per_map=10] [seed=2026] [uniform|official]
+       (--plot: only redraw from the csv; 'official': route lengths like the official ones, heldout.py)
+Writes results/heldout[_official].csv (one row per stage) and, for uniform lengths, docs/img/heldout.png.
 """
 import csv
 import sys
@@ -82,7 +83,10 @@ if __name__ == "__main__":
         sys.exit()
     per_map = int(sys.argv[1]) if len(sys.argv) > 1 else 10
     seed = int(sys.argv[2]) if len(sys.argv) > 2 else 2026
-    scen = heldout.random_scenarios(per_map, seed)
+    lengths = sys.argv[3] if len(sys.argv) > 3 else "uniform"
+    scen = heldout.random_scenarios(per_map, seed, lengths)
+    print(f"{len(scen)} held-out scenarios, {lengths} lengths, mean T_min "
+          f"{np.mean([np.linalg.norm(b - a) / 11 for _, a, b in scen]):.0f} steps", flush=True)
     t0 = time.time()
     rows, prev = [], None
     with evaluate.Evaluator() as ev:
@@ -107,8 +111,10 @@ if __name__ == "__main__":
             rows.append(row)
             prev = (off, new)
     keys = list(rows[-1])
-    with open("results/heldout.csv", "w", newline="", encoding="utf-8") as fh:
+    suffix = "" if lengths == "uniform" else "_" + lengths
+    with open(f"results/heldout{suffix}.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=keys)
         w.writeheader(); w.writerows(rows)
     print(f"{ev.simulations} scenario simulations in {time.time() - t0:.0f} s")
-    plot(rows)
+    if lengths == "uniform":
+        plot(rows)
