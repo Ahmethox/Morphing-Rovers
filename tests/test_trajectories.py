@@ -162,7 +162,8 @@ def test_race_gif_keeps_the_form_colours_exact():
     import race_animation
     from matplotlib.colors import to_rgb
     frame = Image.new("RGB", (40, 20), (120, 120, 120))
-    pal = race_animation.shared_palette(frame).getpalette()
+    import rover_animation
+    pal = rover_animation.shared_palette(frame, race_animation.FIXED).getpalette()
     colours = {tuple(pal[i:i + 3]) for i in range(0, len(pal), 3)}
     for c in race_animation.FIXED:
         assert tuple(round(255 * v) for v in to_rgb(c)) in colours

@@ -16,35 +16,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import LineCollection
-from matplotlib.colors import to_rgb
-from PIL import Image
 import trajectories
-from rover_animation import FPS, HOLD, STEPS_PER_FRAME
+from rover_animation import HOLD, STEPS_PER_FRAME, render, save_gif
 from rover_paths import FORM_COLOURS, crop
 from stage_paths import CACHE, LABELS, distance
 
 GHOST = "#2b2e33"
 FIXED = FORM_COLOURS + [GHOST, "#ffffff", "#000000"]     # colours that must stay exact in the GIF palette
-
-
-def shared_palette(frame: Image.Image) -> Image.Image:
-    """One palette for every frame: 256 - len(FIXED) colours of the (final) frame + the FIXED colours.
-    With a palette per frame (the default) the terrain changes colour slightly in every frame, so the GIF
-    cannot store only the changed pixels: 5.5 MB instead of about 0.4 MB."""
-    base = frame.quantize(colors=256 - len(FIXED), method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    values = base.getpalette()[:3 * (256 - len(FIXED))]
-    for c in FIXED:
-        values += [round(255 * v) for v in to_rgb(c)]
-    pal = Image.new("P", (1, 1))
-    pal.putpalette(values)
-    return pal
-
-
-def save_gif(frames: list, out: str) -> None:
-    """RGB frames -> GIF with one shared palette and no dithering."""
-    pal = shared_palette(frames[-1])
-    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
-    q[0].save(out, save_all=True, append_images=q[1:], duration=round(1000 / FPS), loop=0, optimize=True)
 
 
 def race_frames(n_fast: int, n_slow: int) -> list[int]:
@@ -104,14 +82,9 @@ def animate(fast, slow, out: str) -> None:
         return trail, fast_dot, slow_line, slow_dot, line_fast, line_slow, title
 
     fig.tight_layout(rect=(0, 0, 1, 0.94))
-    fig.set_dpi(72)
-    frames = []
-    for k in race_frames(len(d_fast), len(d_slow)):
-        update(k)
-        fig.canvas.draw()
-        frames.append(Image.frombuffer("RGBA", fig.canvas.get_width_height(), fig.canvas.buffer_rgba()).convert("RGB"))
+    frames = render(fig, update, race_frames(len(d_fast), len(d_slow)))
     plt.close(fig)
-    save_gif(frames, out)
+    save_gif(frames, out, FIXED)
     print(f"wrote {out} ({os.path.getsize(out) / 1e6:.2f} MB, {len(frames)} frames)")
 
 

@@ -17,8 +17,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.collections import LineCollection
+from matplotlib.colors import to_rgb
+from PIL import Image
 import layout
 import trajectories
 from rover_paths import CACHE, FORM_COLOURS, crop
@@ -26,6 +27,38 @@ from rover_paths import CACHE, FORM_COLOURS, crop
 STEPS_PER_FRAME = 2      # draw every second simulator step: half the frames, same motion
 FPS = 15
 HOLD = 20                # extra frames showing the end result
+FIXED = FORM_COLOURS + ["#bbbbbb", "#ffffff", "#000000"]   # colours that must stay exact in the GIF palette
+
+
+def shared_palette(frame: Image.Image, fixed=FIXED) -> Image.Image:
+    """One palette for every frame: 256 - len(fixed) colours of the (final) frame + the fixed colours.
+    With a palette per frame (matplotlib's default writer) the terrain changes colour slightly in every
+    frame, so the GIF cannot store only the changed pixels (race GIF: 5.5 MB instead of 0.3 MB)."""
+    base = frame.quantize(colors=256 - len(fixed), method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    values = base.getpalette()[:3 * (256 - len(fixed))]
+    for c in fixed:
+        values += [round(255 * v) for v in to_rgb(c)]
+    pal = Image.new("P", (1, 1))
+    pal.putpalette(values)
+    return pal
+
+
+def render(fig, update, steps, dpi: int = 72) -> list:
+    """RGB image of the figure after update(k), for every k in steps."""
+    fig.set_dpi(dpi)
+    frames = []
+    for k in steps:
+        update(k)
+        fig.canvas.draw()
+        frames.append(Image.frombuffer("RGBA", fig.canvas.get_width_height(), fig.canvas.buffer_rgba()).convert("RGB"))
+    return frames
+
+
+def save_gif(frames: list, out: str, fixed=FIXED) -> None:
+    """RGB frames -> GIF with one shared palette and no dithering."""
+    pal = shared_palette(frames[-1], fixed)
+    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    q[0].save(out, save_all=True, append_images=q[1:], duration=round(1000 / FPS), loop=0, optimize=True)
 
 
 def get_path(x, map_id: int, scenario_id: int):
@@ -103,10 +136,10 @@ def animate(path, forms, out: str) -> None:
                        f"{switches} form changes{end}")
         return trail, rover, speed, title
 
-    anim = FuncAnimation(fig, update, frames=frame_steps(n), blit=False)
-    anim.save(out, writer=PillowWriter(fps=FPS), dpi=72)
+    frames = render(fig, update, frame_steps(n))
     plt.close(fig)
-    print(f"wrote {out} ({os.path.getsize(out) / 1e6:.1f} MB, {len(frame_steps(n))} frames)")
+    save_gif(frames, out)
+    print(f"wrote {out} ({os.path.getsize(out) / 1e6:.2f} MB, {len(frames)} frames)")
 
 
 if __name__ == "__main__":
