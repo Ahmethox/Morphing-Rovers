@@ -496,7 +496,11 @@ area", `RoverPath.outcome`); with the terminal guidance it stays inside (x = 274
 one offline HTML file: download it and open it in a browser (GitHub shows only its source). Pick any of the
 30 scenarios, press Play or drag the slider; the page shows the path in the colours of the forms, the active
 form, the speed factor, the distance to the sample and how the run ended. The address
-`rover_viewer.html#25-420` opens scenario 25 (map 5/5) at step 420.
+`rover_viewer.html#25-420` opens scenario 25 (map 5/5) at step 420. A second group in the list, *new
+scenarios (never tuned on)*, holds 12 of the held-out scenarios of section 4.6 (the first two per map of the
+official-length set, recorded with the same official simulator, entries 31–42): there the same rover can be
+watched on routes it has never seen (10 of the 12 reached; on map 4 · new 1 the 500 steps end 84 px short of
+the sample after crossing the canyon, and on the 3 190 px route of map 3 · new 2 they end 518 px short).
 
 <details><summary>animation of map 5, scenario 5 (the sample just outside the allowed area, collected with the terminal guidance)</summary>
 
@@ -726,7 +730,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 207 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 208 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 

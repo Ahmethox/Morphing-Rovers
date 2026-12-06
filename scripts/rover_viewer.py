@@ -1,4 +1,5 @@
-"""Interactive page (one offline HTML file) to replay the submitted rover in any of the 30 scenarios.
+"""Interactive page (one offline HTML file) to replay the submitted rover in any of the 30 scenarios, and in
+NEW_PER_MAP new scenarios per map that were never used for tuning (the held-out set of Decision 20).
 
 usage: python scripts/rover_viewer.py
 Reads results/rover_paths.pkl (written by scripts/rover_paths.py) and writes docs/viewer/rover_viewer.html.
@@ -21,6 +22,7 @@ import trajectories
 from rover_paths import CACHE, FORM_COLOURS, crop
 
 OUT = Path("docs/viewer/rover_viewer.html")
+NEW_PER_MAP = 2           # held-out scenarios shown per map: the first ones of heldout.random_scenarios(10, 2026, "official")
 IMAGE_SIZE = 520          # terrain pictures are scaled to this many pixels per side (keeps the file small)
 
 
@@ -64,10 +66,12 @@ def square_box(path, height: int, width: int) -> tuple[int, int, int, int]:
     return x0, x0 + size, y0, y0 + size
 
 
-def scenario_data(path, terrain) -> dict:
-    """Everything the page needs for one scenario (coordinates rounded to 0.01 px)."""
+def scenario_data(path, terrain, name=None) -> dict:
+    """Everything the page needs for one scenario (coordinates rounded to 0.01 px). A held-out path
+    (scenario_id = -1) is put in the group "new"."""
     box = square_box(path, *terrain.shape)
-    return {"name": f"map {path.map_id + 1} · scenario {path.scenario_id + 1}",
+    return {"name": name or f"map {path.map_id + 1} · scenario {path.scenario_id + 1}",
+            "group": "official" if path.scenario_id >= 0 else "new",
             "outcome": path.outcome, "score": round(path.score, 4), "box": box,
             "xy": np.round(path.xy, 2).tolist(), "mode": path.mode.tolist(),
             "eff": np.round(path.efficiency, 3).tolist(),
@@ -75,13 +79,30 @@ def scenario_data(path, terrain) -> dict:
             "image": terrain_picture(terrain, box)}
 
 
-def build(paths, forms) -> str:
+def new_paths(x, per_map: int = NEW_PER_MAP) -> list:
+    """Recorded runs of x on the first per_map held-out scenarios of every map (official simulator)."""
+    import heldout
+    chosen, count = [], {}
+    for m, start, goal in heldout.random_scenarios(10, 2026, "official"):
+        if count.get(m, 0) < per_map:
+            count[m] = count.get(m, 0) + 1
+            chosen.append(trajectories.record_new(x, m, start, goal))
+    return chosen
+
+
+def build(paths, forms, extra=()) -> str:
+    """The page for the official paths (their mean is the fitness shown) plus the held-out paths in extra."""
     terrains = {}
     scenarios = []
-    for p in paths:
+    number = {}
+    for p in list(paths) + list(extra):
         if p.map_id not in terrains:
             terrains[p.map_id] = trajectories.heightmap(p.map_id)
-        scenarios.append(scenario_data(p, terrains[p.map_id]))
+        name = None
+        if p.scenario_id < 0:
+            number[p.map_id] = number.get(p.map_id, 0) + 1
+            name = f"map {p.map_id + 1} · new {number[p.map_id]}"
+        scenarios.append(scenario_data(p, terrains[p.map_id], name))
     data = {"scenarios": scenarios, "forms": form_pictures(forms), "colours": FORM_COLOURS,
             "fitness": round(float(np.mean([p.score for p in paths])), 6)}
     template = (Path(__file__).parent / "rover_viewer_template.html").read_text(encoding="utf-8")
@@ -91,7 +112,8 @@ def build(paths, forms) -> str:
 if __name__ == "__main__":
     with open(CACHE, "rb") as fh:
         paths = pickle.load(fh)
-    html = build(paths, layout.masks(trajectories.load_submission()))
+    x = trajectories.load_submission()
+    html = build(paths, layout.masks(x), new_paths(x))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(html, encoding="utf-8")
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")

@@ -226,7 +226,8 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     pandryshuar, prandaj mesatarja e rezultateve të regjistruara është saktësisht fitness-i zyrtar (një test e
     kontrollon për një skenar). Nga këto rrugë bëjmë figurën me 30 skenarët (`scripts/rover_paths.py`),
     animacionet GIF (`scripts/rover_animation.py`) dhe faqen interaktive `docs/viewer/rover_viewer.html`
-    (hape në shfletues, zgjidh skenarin, shtyp Play). Pikërisht animacioni i hartës 5/5 na tregoi që rrugëtimi
+    (hape në shfletues, zgjidh skenarin, shtyp Play). Në fund të listës janë edhe 12 skenarë të rinj
+    ("new scenarios (never tuned on)"), ku roveri shihet në rrugë që nuk i ka parë kurrë gjatë akordimit. Pikërisht animacioni i hartës 5/5 na tregoi që rrugëtimi
     mbaronte në hapin 424 dhe jo në 500, gjë që çoi te Vendimi 19.
 22. **A do të funksiononte zgjidhja juaj edhe në skenarë të tjerë?**
     E matëm (Vendimi 20, `scripts/heldout_study.py`). Krijuam 60 skenarë të rinj në të njëjtat 6 harta (vend uljeje
