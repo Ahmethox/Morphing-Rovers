@@ -440,6 +440,16 @@ random-feature morph policy, Decision 9) have not beaten the hand-designed contr
 
 </details>
 
+**All 30 paths of the submitted rover** (`scripts/rover_paths.py`; recorded with the official `Record` class
+inside `udp.run_single_scenario`, so the picture *is* the official run: the recorded scores average exactly
+2.139263). The colour of the line is the active form. The rover drives almost straight, because the
+controller always turns towards the sample; the colour changes show where it morphs (25 times per run on
+average). The four misses are visible: on map 2/1, map 3/3 and map 6/5 the rover is still on its way when the
+500 steps run out, and on map 5/5 it ends 2 px from the sample (the sample lies outside the allowed area, so
+only a narrow strip counts).
+
+![all 30 rover paths](docs/img/rover_paths.png)
+
 **Best solution — the 4 forms and the routes (scenario 1 of every map; orange = Dijkstra plan, dots coloured
 by the active form):**
 
@@ -593,9 +603,10 @@ What the numbers above do **not** show, and why:
 | `src/morphpolicy.py` | random-feature morph policy (experiment) |
 | `src/stats.py` | exact Mann-Whitney rank test (DP for the U distribution) for comparing optimisers |
 | `src/trustregion.py` | trust-region model management: surrogate search verified officially |
+| `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 159 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 168 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -622,6 +633,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
+| rover paths | `rover_paths.py [--plot]` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
 `scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).

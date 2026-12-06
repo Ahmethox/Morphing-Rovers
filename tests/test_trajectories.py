@@ -1,0 +1,70 @@
+"""Recorded rover paths must be the official simulation itself: same score, consistent positions and forms."""
+
+import importlib
+
+import numpy as np
+import pytest
+
+import esa_problem
+import evaluate
+import trajectories
+
+
+@pytest.fixture(scope="module")
+def submission():
+    return trajectories.load_submission()
+
+
+@pytest.fixture(scope="module")
+def path(submission):
+    return trajectories.record(submission, 5, 3)          # map 6, scenario 4: short run (~200 steps)
+
+
+def test_submission_is_inside_the_official_bounds(submission):
+    lower, upper = map(np.array, esa_problem.load_udp("morphing-rovers").get_bounds())
+    assert len(submission) == 19133
+    assert np.all(lower <= submission) and np.all(submission <= upper)
+
+
+def test_recorded_score_is_the_official_scenario_score(submission, path):
+    assert path.score == pytest.approx(evaluate.scenario_score(submission, 5, 3), abs=1e-12)
+
+
+def test_path_starts_at_the_landing_site_and_ends_at_the_sample(path):
+    official = importlib.import_module("official.morphing-rovers")
+    assert np.allclose(path.xy[0], path.start)
+    assert path.reached
+    assert np.linalg.norm(path.xy[-1] - path.goal) <= official.SAMPLE_RADIUS
+    assert np.linalg.norm(path.xy[-2] - path.goal) > official.SAMPLE_RADIUS   # stops at the first step inside
+
+
+def test_steps_respect_the_speed_limit_and_forms_are_valid(path):
+    official = importlib.import_module("official.morphing-rovers")
+    steps = np.linalg.norm(np.diff(path.xy, axis=0), axis=1)
+    assert np.all(steps <= official.MAX_VELOCITY + 1e-4)
+    assert len(path.mode) == len(path.efficiency) == len(path.xy)
+    assert set(np.unique(path.mode)) <= {0, 1, 2, 3}
+    assert path.mode[0] == 0                                    # every run starts in the first form
+    assert np.all((0 <= path.efficiency) & (path.efficiency <= 1))
+
+
+def test_time_is_the_number_of_steps_over_the_minimum(path):
+    official = importlib.import_module("official.morphing-rovers")
+    t_min = np.linalg.norm(path.goal - path.start) / official.MAX_VELOCITY
+    steps = len(path.xy) - 1
+    assert path.t == pytest.approx((steps - 1) / t_min, rel=1e-6)   # official counts from step 0
+
+
+def test_switches_counts_form_changes():
+    p = trajectories.RoverPath(0, 0, np.zeros((6, 2)), np.array([0, 0, 2, 2, 1, 1]), np.ones(6),
+                               np.zeros(2), np.ones(2), 0.0, 1.0)
+    assert p.switches == 2 and p.score == 1.0 and p.reached
+
+
+def test_heightmap_is_flipped_to_simulator_coordinates():
+    udp = esa_problem.load_udp("morphing-rovers")
+    raw = udp.env.heightmaps[2].numpy()
+    hm = trajectories.heightmap(2)
+    h = raw.shape[0]
+    x, y = 700, 1200
+    assert hm[y, x] == raw[h - 1 - y, x]
