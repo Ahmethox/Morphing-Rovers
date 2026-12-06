@@ -613,3 +613,16 @@ Checked with the best solution (official fitness 2.139):
   gained). Small perturbations hardly move the end of the path, large ones damage the other 29 scenarios;
   the submission is unchanged. Collecting this sample needs a different approach direction, not noise.
   **Solved by Decision 19:** a different approach direction (terminal guidance) collects it.
+
+## Finding — how often is the rover in its fastest form?
+Checked with the submission (official fitness 2.123711), on the official runs themselves:
+- **How:** `trajectories.record` wraps the rover's own `velocity_calculation` so that every step also
+  evaluates the official `velocity_function` of all four forms on the same terrain patch (the official loop
+  is unchanged; a test checks that the active form's value equals what `Record` stores, exactly).
+- **Result:** of the 8 958 steps of the 30 runs, 44.6 % are driven in the fastest form (per run 27 %–87 %).
+  Mean speed factor 0.482; always in the fastest form it would be 0.698 (+45 %).
+- **Meaning:** a morph always gives the fastest form for the terrain below, so with fixed forms the whole
+  gap comes from the morph *timing*. It is an upper bound only: the 8-step cooldown makes part of it
+  unavoidable, and the reachable optimum is the DP schedule of Decision 14 (fast score 1.835 vs 2.153).
+  This is the same conclusion as Decisions 9 and 14 (the morph decision is the hard, open part), now seen
+  on the official runs instead of the fast simulator. Shown step by step in the replay page (form bars).

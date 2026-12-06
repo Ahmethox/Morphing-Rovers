@@ -32,6 +32,7 @@ class RoverPath:
     goal: np.ndarray          # sample position
     d: float                  # official normalised end distance (0 when the sample was reached)
     t: float                  # official normalised time T / T_min
+    speeds: np.ndarray | None = None   # (n-1, 4) speed factor of every form on the terrain of each step
 
     @property
     def score(self) -> float:
@@ -52,6 +53,17 @@ class RoverPath:
         return "time over" if len(self.xy) - 1 >= MAX_STEPS else "left the area"
 
     @property
+    def best_steps(self) -> np.ndarray:
+        """(n-1,) True for every step driven in the form that was fastest on that step's terrain (needs speeds)."""
+        active = self.speeds[np.arange(len(self.speeds)), self.mode[:-1]]
+        return active >= self.speeds.max(axis=1)
+
+    @property
+    def in_best_form(self) -> float:
+        """Share of the steps driven in the fastest form."""
+        return float(np.mean(self.best_steps))
+
+    @property
     def switches(self) -> int:
         """How many times the rover changed its form."""
         return int(np.count_nonzero(np.diff(self.mode)))
@@ -62,8 +74,16 @@ def record(x, map_id: int, scenario_id: int) -> RoverPath:
     import torch
     udp, official = evaluate._load()
     rec = official.Record()
+    speeds = []
     with torch.inference_mode():
         rover = official.Rover(np.asarray(x, dtype=float))
+        calc = rover.velocity_calculation
+
+        def calc_and_log(mode_view):          # the official call, plus the speed of the other three forms
+            speeds.append([float(official.velocity_function(f, mode_view)) for f in rover.form_masks])
+            return calc(mode_view)
+
+        rover.velocity_calculation = calc_and_log
         d, t = udp.run_single_scenario(rover, map_id, scenario_id, detailed_results=rec)
     data = rec[map_id][scenario_id]
     start, goal = evaluate.scenario_positions(map_id, scenario_id)
@@ -71,7 +91,7 @@ def record(x, map_id: int, scenario_id: int) -> RoverPath:
                      xy=np.column_stack([data["x"], data["y"]]).astype(float),
                      mode=np.asarray(data["mode"], dtype=int),
                      efficiency=np.asarray(data["mode_efficiency"], dtype=float),
-                     start=start, goal=goal, d=float(d), t=float(t))
+                     start=start, goal=goal, d=float(d), t=float(t), speeds=np.array(speeds, dtype=float))
 
 
 def record_new(x, map_id: int, start, goal) -> RoverPath:

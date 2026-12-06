@@ -168,3 +168,14 @@ def test_race_gif_keeps_the_form_colours_exact():
     for c in race_animation.FIXED:
         assert tuple(round(255 * v) for v in to_rgb(c)) in colours
     assert race_animation.race_frames(5, 9)[:6] == [0, 2, 4, 6, 8, 8]          # up to the end of the longer run
+
+
+def test_speeds_of_all_forms_contain_the_official_speed_of_the_active_form(path):
+    # record() logs velocity_function of all 4 forms on the terrain of every step; the active form's value
+    # must be exactly what the official Record class stored, and the best form at least as fast
+    k = np.arange(1, len(path.xy))
+    assert path.speeds.shape == (len(path.xy) - 1, 4)
+    active = path.speeds[k - 1, path.mode[k - 1]]
+    assert np.array_equal(active, path.efficiency[k])
+    assert np.all(path.speeds.max(axis=1) >= active)
+    assert 0.0 < path.in_best_form <= 1.0
