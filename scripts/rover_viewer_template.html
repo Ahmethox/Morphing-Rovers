@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rover Replay</title>
+<!-- Template of scripts/rover_viewer.py: the script puts the data in place of DATA below. -->
+<style>
+  :root {
+    --surface: #ffffff; --panel: #f4f5f7; --border: #d9dce1;
+    --text: #1d1f23; --text-2: #5d6370; --accent: #257de0; --track: #c9ced6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --surface: #191919; --panel: #232427; --border: #3a3d42;
+      --text: #efefef; --text-2: #9c9c9c; --accent: #338ced; --track: #4a4e55;
+    }
+  }
+  :root[data-theme="dark"] {
+    --surface: #191919; --panel: #232427; --border: #3a3d42;
+    --text: #efefef; --text-2: #9c9c9c; --accent: #338ced; --track: #4a4e55;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--text-2); margin: 0 0 16px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  select, button { font: inherit; color: var(--text); background: var(--panel);
+                   border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+  select { max-width: 100%; }
+  button { min-width: 84px; cursor: pointer; }
+  html, body { overflow-x: hidden; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type=range] { flex: 1 1 220px; accent-color: var(--accent); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+  .map { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+         aspect-ratio: 1; background: var(--panel); }
+  .map canvas { width: 100%; height: 100%; display: block; }
+  .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .card h2 { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0 0 8px;
+             text-transform: uppercase; letter-spacing: .04em; }
+  .forms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .form { text-align: center; font-size: 13px; color: var(--text-2); }
+  .form img { width: 100%; aspect-ratio: 1; display: block; border-radius: 6px;
+              border: 3px solid transparent; image-rendering: pixelated; }
+  .form.active { color: var(--text); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; margin: 0; }
+  .stats dt { color: var(--text-2); font-size: 13px; }
+  .stats dd { margin: 0 0 4px; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .chart { width: 100%; height: 150px; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); margin-top: 6px; }
+  .swatch { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .note { color: var(--text-2); font-size: 13px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rover replay</h1>
+  <p class="sub" id="sub"></p>
+  <div class="controls">
+    <select id="scenario" aria-label="Scenario"></select>
+    <button id="play" type="button">Play</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value="1">1 step / frame</option>
+      <option value="2" selected>2 steps / frame</option>
+      <option value="5">5 steps / frame</option>
+    </select>
+    <input id="step" type="range" min="0" value="0" aria-label="Time step">
+  </div>
+  <div class="layout">
+    <div class="map"><canvas id="map" width="720" height="720"></canvas></div>
+    <div class="side">
+      <div class="card">
+        <h2>Forms (active one framed)</h2>
+        <div class="forms" id="forms"></div>
+      </div>
+      <div class="card">
+        <h2>Now</h2>
+        <dl class="stats">
+          <div><dt>step</dt><dd id="s-step"></dd></div>
+          <div><dt>active form</dt><dd id="s-form"></dd></div>
+          <div><dt>speed factor</dt><dd id="s-eff"></dd></div>
+          <div><dt>distance to sample</dt><dd id="s-dist"></dd></div>
+          <div><dt>form changes so far</dt><dd id="s-switch"></dd></div>
+          <div><dt>result of the run</dt><dd id="s-result"></dd></div>
+        </dl>
+      </div>
+      <div class="card">
+        <h2>Speed factor over time</h2>
+        <canvas class="chart" id="chart" width="600" height="220"></canvas>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Recorded with the official ESA simulator (the <code>Record</code> class inside
+  <code>run_single_scenario</code>); the line has the colour of the form the rover had on that step.
+  White circle: landing site. Star: sample (radius 6 px).</p>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const mapCanvas = $("map"), mctx = mapCanvas.getContext("2d");
+const chart = $("chart"), cctx = chart.getContext("2d");
+const slider = $("step");
+let sc = null, img = new Image(), k = 0, timer = null;
+
+$("sub").textContent = `Submitted solution, official fitness ${DATA.fitness} · pick a scenario and press Play`;
+DATA.scenarios.forEach((s, i) => {
+  const o = document.createElement("option");
+  o.value = i; o.textContent = `${s.name} — ${s.outcome} (${s.score.toFixed(2)})`;
+  $("scenario").appendChild(o);
+});
+DATA.forms.forEach((src, i) => {
+  const d = document.createElement("div");
+  d.className = "form"; d.id = "form" + i;
+  d.innerHTML = `<img alt="form ${i + 1}" src="${src}"><div>form ${i + 1}</div>`;
+  $("forms").appendChild(d);
+  $("legend").insertAdjacentHTML("beforeend",
+    `<span><span class="swatch" style="background:${DATA.colours[i]}"></span>form ${i + 1}</span>`);
+});
+
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+function toCanvas(p) {
+  const [x0, x1, y0, y1] = sc.box, W = mapCanvas.width;
+  return [(p[0] - x0) / (x1 - x0) * W, W - (p[1] - y0) / (y1 - y0) * W];
+}
+
+function drawMap() {
+  const W = mapCanvas.width;
+  mctx.clearRect(0, 0, W, W);
+  if (img.complete) mctx.drawImage(img, 0, 0, W, W);
+  mctx.lineCap = "round"; mctx.lineWidth = 4;
+  for (let i = 1; i <= k; i++) {                       // path so far, one piece per step
+    const a = toCanvas(sc.xy[i - 1]), b = toCanvas(sc.xy[i]);
+    mctx.strokeStyle = DATA.colours[sc.mode[i]];
+    mctx.beginPath(); mctx.moveTo(a[0], a[1]); mctx.lineTo(b[0], b[1]); mctx.stroke();
+  }
+  const s = toCanvas(sc.start);
+  mctx.fillStyle = "#fff"; mctx.strokeStyle = "#000"; mctx.lineWidth = 2;
+  mctx.beginPath(); mctx.arc(s[0], s[1], 7, 0, 2 * Math.PI); mctx.fill(); mctx.stroke();
+  star(toCanvas(sc.goal), 13);
+  const r = toCanvas(sc.xy[k]);
+  mctx.fillStyle = DATA.colours[sc.mode[k]]; mctx.strokeStyle = "#000"; mctx.lineWidth = 2.5;
+  mctx.beginPath(); mctx.arc(r[0], r[1], 10, 0, 2 * Math.PI); mctx.fill(); mctx.stroke();
+}
+
+function star([x, y], R) {
+  mctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.45 : R;
+    mctx.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a));
+  }
+  mctx.closePath(); mctx.fillStyle = "#fff"; mctx.strokeStyle = "#000"; mctx.lineWidth = 2;
+  mctx.fill(); mctx.stroke();
+}
+
+function drawChart() {
+  const W = chart.width, H = chart.height, pad = 30, n = sc.xy.length;
+  cctx.clearRect(0, 0, W, H);
+  cctx.strokeStyle = css("--track"); cctx.lineWidth = 1;
+  cctx.fillStyle = css("--text-2"); cctx.font = "20px system-ui, sans-serif";
+  for (const v of [0, 0.5, 1]) {
+    const y = H - pad - v * (H - 2 * pad);
+    cctx.beginPath(); cctx.moveTo(pad + 18, y); cctx.lineTo(W, y); cctx.stroke();
+    cctx.fillText(v.toFixed(1), 0, y + 6);
+  }
+  for (let i = 0; i <= k; i++) {
+    const x = pad + 18 + i / (n - 1 || 1) * (W - pad - 18), y = H - pad - sc.eff[i] * (H - 2 * pad);
+    cctx.fillStyle = DATA.colours[sc.mode[i]];
+    cctx.fillRect(x - 2.5, y - 2.5, 5, 5);
+  }
+  cctx.fillStyle = css("--text-2");
+  cctx.fillText(`step ${n - 1}`, W - 110, H - 4);
+}
+
+function update() {
+  const mode = sc.mode[k];
+  let switches = 0;
+  for (let i = 1; i <= k; i++) if (sc.mode[i] !== sc.mode[i - 1]) switches++;
+  const d = Math.hypot(sc.xy[k][0] - sc.goal[0], sc.xy[k][1] - sc.goal[1]);
+  $("s-step").textContent = `${k} / ${sc.xy.length - 1}`;
+  $("s-form").textContent = `form ${mode + 1}`;
+  $("s-eff").textContent = sc.eff[k].toFixed(2);
+  $("s-dist").textContent = `${d.toFixed(1)} px`;
+  $("s-switch").textContent = switches;
+  $("s-result").textContent = k === sc.xy.length - 1 ? `${sc.outcome}, ${sc.score.toFixed(2)}` : "…";
+  DATA.forms.forEach((_, i) => {
+    const el = $("form" + i), on = i === mode;
+    el.classList.toggle("active", on);
+    el.querySelector("img").style.borderColor = on ? DATA.colours[i] : "transparent";
+  });
+  slider.value = k;
+  drawMap(); drawChart();
+}
+
+function select(i) {
+  stop();
+  sc = DATA.scenarios[i]; k = 0;
+  $("scenario").value = i;
+  slider.max = sc.xy.length - 1;
+  img = new Image(); img.onload = update; img.src = sc.image;
+  update();
+}
+
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+function play() {
+  if (k >= sc.xy.length - 1) k = 0;
+  $("play").textContent = "Pause";
+  timer = setInterval(() => {
+    k = Math.min(k + Number($("speed").value), sc.xy.length - 1);
+    update();
+    if (k === sc.xy.length - 1) stop();
+  }, 50);
+}
+
+$("scenario").addEventListener("change", e => select(Number(e.target.value)));
+$("play").addEventListener("click", () => timer ? stop() : play());
+slider.addEventListener("input", () => { stop(); k = Number(slider.value); update(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+// start: map 3, scenario 2 (the canyon crossing), or the address #<scenario 1-30>-<step>, e.g. #25-420
+const [h1, h2] = location.hash.slice(1).split("-").map(Number);
+select(h1 >= 1 && h1 <= DATA.scenarios.length ? h1 - 1 : 11);
+if (h2 > 0) { k = Math.min(h2, sc.xy.length - 1); update(); }
+</script>
+</body>
+</html>

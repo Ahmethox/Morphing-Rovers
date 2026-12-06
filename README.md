@@ -457,6 +457,12 @@ the allowed area and the official code checks the border before the sample, so t
 
 ![all 30 rover paths](docs/img/rover_paths.png)
 
+**Interactive replay:** [docs/viewer/rover_viewer.html](docs/viewer/rover_viewer.html) (`scripts/rover_viewer.py`) is
+one offline HTML file: download it and open it in a browser (GitHub shows only its source). Pick any of the
+30 scenarios, press Play or drag the slider; the page shows the path in the colours of the forms, the active
+form, the speed factor, the distance to the sample and how the run ended. The address
+`rover_viewer.html#25-420` opens scenario 25 (map 5/5) at step 420.
+
 <details><summary>animation of the near miss on map 5, scenario 5</summary>
 
 ![map 5, scenario 5](docs/img/rover_animation_map5_sc5.gif)
@@ -619,7 +625,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 171 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 176 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -646,7 +652,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
-| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif` |
+| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
 `scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).

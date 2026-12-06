@@ -91,3 +91,31 @@ def test_animation_frames_cover_the_whole_run_in_order():
         assert moving[0] == 0 and moving[-1] == n - 1            # starts at the landing site, ends at the end
         assert all(0 < b - a <= rover_animation.STEPS_PER_FRAME for a, b in zip(moving, moving[1:]))
         assert steps[len(moving):] == [n - 1] * rover_animation.HOLD
+
+
+def _scripts():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+
+@pytest.mark.parametrize("xy, goal", [([[10, 3000], [60, 3100]], [80, 3140]),          # map corner
+                                      ([[1400, 1500], [1500, 1600]], [1520, 1610]),     # middle
+                                      ([[2700, 50], [2790, 20]], [2795, 5])])           # other corner
+def test_viewer_window_is_square_on_the_map_and_holds_the_path(xy, goal):
+    _scripts()
+    import rover_viewer
+    xy = np.array(xy, dtype=float)
+    p = trajectories.RoverPath(4, 0, xy, np.zeros(len(xy), int), np.ones(len(xy)), xy[0], np.array(goal, float), 0.0, 1.0)
+    height, width = 3154, 2800                                    # map 5 is not square
+    x0, x1, y0, y1 = rover_viewer.square_box(p, height, width)
+    assert x1 - x0 == y1 - y0 > 0
+    assert 0 <= x0 and x1 <= width and 0 <= y0 and y1 <= height
+    pts = np.vstack([xy, [goal]])
+    assert np.all((x0 <= pts[:, 0]) & (pts[:, 0] <= x1) & (y0 <= pts[:, 1]) & (pts[:, 1] <= y1))
+
+
+def test_viewer_template_has_one_data_slot():
+    from pathlib import Path
+    text = (Path(__file__).resolve().parent.parent / "scripts" / "rover_viewer_template.html").read_text(encoding="utf-8")
+    assert text.count("/*DATA*/null") == 1
