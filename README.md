@@ -590,6 +590,11 @@ checks that an official pair gives exactly the official score). Every stage of 4
 | → terminal guidance (Decision 19) | −0.0139 | **0.0000** (0 / 0) | −0.0002 ± 0.0002 (2 / 0) |
 | → second official ES (Decision 22) | −0.0016 | −0.0000 ± 0.0005 (3 / 2) | +0.0002 ± 0.0012 (4 / 5) |
 
+An exact sign test (`stats.sign_test_p`, paired, ties left out) asks whether a step makes *more* new scenarios
+better than worse: only the GA step does (p = 0.012 and 0.048 on the two sets); the k-means forms and the
+official tuning gain on average through large improvements on a minority of scenarios (p = 0.79 / 0.07 and
+0.47 / 0.46), and no other step comes near significance.
+
 The first set draws the distance uniformly in 250–3 500 px and redraws the whole scenario until it fits on the
 map; long routes fit less often, so its routes are short (mean T_min 91 steps against 150 officially). The
 second set (`heldout_study.py 10 2026 official`) takes each distance from the official ones (± 10 %) and
@@ -721,7 +726,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 198 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 207 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 

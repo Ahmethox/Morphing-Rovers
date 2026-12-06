@@ -525,6 +525,11 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   the k-means forms a third (−0.457 vs −0.155 ± 0.065, with 31 of 60 new scenarios worse: the official
   scenarios happen to punish the all-ones form); the long official ES (−0.0011 vs −0.0001 ± 0.0005) and the
   terminal guidance (−0.0139 vs exactly 0, no new scenario changed at all) do not carry over.
+- **Sign test:** counting scenarios instead of averaging (exact two-sided sign test, `stats.sign_test_p`,
+  O(n) with exact integers, checked against enumerating all 2^n sign patterns): only the GA step makes
+  significantly more new scenarios better than worse (39 / 19, p = 0.012; with official lengths 37 / 21,
+  p = 0.048). The k-means forms (28 / 31, p = 0.79) and the official tuning (18 / 13, p = 0.47) gain on
+  average through large gains on a minority of scenarios.
 - **Interpretation:** the more parameters were tuned directly on the 30 scenarios, and the finer the
   improvement, the less of it is skill. This is consistent with the roughness (Decision 13) and the narrow pit
   (Decision 17): fourth-decimal gains are properties of the 30 scenarios, not of the rover. For the

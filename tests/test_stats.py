@@ -1,4 +1,4 @@
-"""Exact Mann-Whitney test against values computed by hand."""
+"""Exact Mann-Whitney and sign tests against values computed by hand and by brute force."""
 
 import pytest
 
@@ -45,3 +45,17 @@ def test_dynamic_programme_equals_brute_force():
 def test_ten_against_ten_complete_separation():
     # 2 extreme splits out of C(20, 10) = 184 756: computed by the DP in milliseconds
     assert stats.mann_whitney_p(list(range(10)), list(range(10, 20))) == pytest.approx(2 / 184756)
+
+
+@pytest.mark.parametrize("better, worse", [(0, 0), (1, 0), (3, 3), (5, 1), (0, 8), (7, 2), (6, 6), (9, 1)])
+def test_sign_test_equals_brute_force(better, worse):
+    if better + worse == 0:
+        assert stats.sign_test_p(0, 0) == 1.0
+        return
+    assert stats.sign_test_p(better, worse) == pytest.approx(stats._sign_test_p_enumerate(better, worse), abs=1e-12)
+
+
+def test_sign_test_known_values():
+    assert stats.sign_test_p(10, 0) == pytest.approx(2 / 2 ** 10)        # all ten better
+    assert stats.sign_test_p(5, 5) == 1.0
+    assert stats.sign_test_p(39, 19) < 0.05 < stats.sign_test_p(18, 13)

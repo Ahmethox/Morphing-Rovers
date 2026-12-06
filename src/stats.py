@@ -1,4 +1,5 @@
-"""Small statistics helpers for comparing stochastic optimisers over several seeds."""
+"""Small statistics helpers: exact tests for comparing optimisers over seeds (Mann-Whitney, unpaired) and
+solutions over the same scenarios (sign test, paired)."""
 
 from __future__ import annotations
 
@@ -73,3 +74,25 @@ def _mann_whitney_p_enumerate(a, b) -> float:
         total += 1
         hits += abs(mann_whitney_u(pooled[mask], pooled[~mask]) - mean) >= observed - 1e-12
     return hits / total
+
+
+def sign_test_p(better: int, worse: int) -> float:
+    """Exact two-sided sign test for paired results (ties left out): under "no difference" every pair is
+    better or worse with probability 1/2, so the number of better pairs is Binomial(n, 1/2), n = better + worse.
+
+    p = P(|X - n/2| >= |better - n/2|), summed exactly with integers: time O(n), no approximation.
+    """
+    n = better + worse
+    if n == 0:
+        return 1.0
+    k = min(better, worse)
+    tail = sum(comb(n, i) for i in range(k + 1))              # P(X <= k) * 2^n
+    return min(1.0, 2 * tail / 2 ** n)
+
+
+def _sign_test_p_enumerate(better: int, worse: int) -> float:
+    """Reference for the tests: enumerate all 2^n sign patterns (small n only)."""
+    n = better + worse
+    extreme = abs(better - n / 2)
+    hits = sum(1 for signs in itertools.product((0, 1), repeat=n) if abs(sum(signs) - n / 2) >= extreme - 1e-12)
+    return hits / 2 ** n

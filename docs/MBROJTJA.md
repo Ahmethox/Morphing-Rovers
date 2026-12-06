@@ -237,6 +237,9 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     - Akordimi zyrtar me 6 parametra: rreth gjysmën (−0.014 ± 0.007 kundrejt −0.027).
     - Format k-means: një të tretën (−0.15 kundrejt −0.46), dhe në 31 nga 60 skenarë janë më keq.
     - ES-ja e gjatë zyrtare dhe drejtimi në fund: asgjë (drejtimi në fund nuk ndryshoi asnjë nga 60 skenarët).
+    Me testin e shenjës (`stats.sign_test_p`, i saktë: numërojmë skenarët më mirë/më keq) vetëm hapi GA i bën
+    *shumicën* e skenarëve të rinj më të mirë (39 më mirë, 19 më keq, p = 0.012); format k-means dhe akordimi
+    fitojnë mesatarisht nga pak skenarë me fitim të madh.
     Përfundimi i ndershëm: hapat e bazuar në strukturë janë aftësi e vërtetë e roverit; përmirësimet e fundit,
     në shifrën e katërt dhe në mostrën te kufiri, janë përshtatje me 30 skenarët zyrtarë. Për garën ato numërojnë
     (ajo vlerëson pikërisht këta 30), por nuk pretendojmë se e bëjnë roverin më të mirë në përgjithësi.

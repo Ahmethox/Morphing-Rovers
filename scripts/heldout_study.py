@@ -19,6 +19,7 @@ import numpy as np
 import controller
 import evaluate
 import heldout
+import stats
 import trajectories
 
 
@@ -101,9 +102,10 @@ if __name__ == "__main__":
                 d_off = float(np.mean(off) - np.mean(prev[0]))
                 d_new, se_new, better, worse = paired(prev[1], new)
                 row.update(change_official=round(d_off, 6), change_heldout=round(d_new, 6),
-                           change_heldout_se=round(se_new, 6), heldout_better=better, heldout_worse=worse)
+                           change_heldout_se=round(se_new, 6), heldout_better=better, heldout_worse=worse,
+                           sign_test_p=round(stats.sign_test_p(better, worse), 4))
                 print(f"{name:34s} official {row['official']:.4f} ({d_off:+.4f})   held-out {row['heldout']:.4f} "
-                      f"({d_new:+.4f} +- {se_new:.4f}; {better} better, {worse} worse)   "
+                      f"({d_new:+.4f} +- {se_new:.4f}; {better} better, {worse} worse, sign test p = {stats.sign_test_p(better, worse):.3f})   "
                       f"reached {row['heldout_reached']}/{len(new)}", flush=True)
             else:
                 print(f"{name:34s} official {row['official']:.4f}   held-out {row['heldout']:.4f}   "
