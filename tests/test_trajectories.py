@@ -127,3 +127,43 @@ def test_viewer_template_has_one_data_slot():
     from pathlib import Path
     text = (Path(__file__).resolve().parent.parent / "scripts" / "rover_viewer_template.html").read_text(encoding="utf-8")
     assert text.count("/*DATA*/null") == 1
+
+
+def test_viewer_puts_held_out_paths_in_their_own_group(submission):
+    # the shown fitness is the mean of the official paths only; a held-out path (scenario_id = -1) is "new"
+    _scripts()
+    import json
+    import layout
+    import rover_viewer
+    xy = np.array([[1400.0, 1500.0], [1410.0, 1505.0]])
+    def fake(scenario_id, score):
+        return trajectories.RoverPath(4, scenario_id, xy, np.zeros(2, int), np.ones(2), xy[0], xy[1], 0.0, score)
+    html = rover_viewer.build([fake(0, 2.0), fake(1, 3.0)], layout.masks(submission), [fake(-1, 9.0)],
+                              [None, fake(1, 4.0), None])
+    start = html.index('{"scenarios"')
+    data, _ = json.JSONDecoder().raw_decode(html[start:])
+    assert [s["group"] for s in data["scenarios"]] == ["official", "official", "new"]
+    assert data["scenarios"][2]["name"] == "map 5 · new 1"
+    assert data["fitness"] == 2.5
+    assert data["scenarios"][1]["ghost"]["score"] == 4.0 and data["scenarios"][0]["ghost"] is None
+
+
+def test_stage_figure_distance_is_per_step():
+    _scripts()
+    import stage_paths
+    xy = np.array([[0.0, 0.0], [3.0, 0.0], [3.0, 4.0]])
+    p = trajectories.RoverPath(0, 0, xy, np.zeros(3, int), np.ones(3), xy[0], np.array([3.0, 4.0]), 0.0, 1.0)
+    assert np.allclose(stage_paths.distance(p), [5.0, 4.0, 0.0])
+
+
+def test_race_gif_keeps_the_form_colours_exact():
+    _scripts()
+    from PIL import Image
+    import race_animation
+    from matplotlib.colors import to_rgb
+    frame = Image.new("RGB", (40, 20), (120, 120, 120))
+    pal = race_animation.shared_palette(frame).getpalette()
+    colours = {tuple(pal[i:i + 3]) for i in range(0, len(pal), 3)}
+    for c in race_animation.FIXED:
+        assert tuple(round(255 * v) for v in to_rgb(c)) in colours
+    assert race_animation.race_frames(5, 9)[:6] == [0, 2, 4, 6, 8, 8]          # up to the end of the longer run

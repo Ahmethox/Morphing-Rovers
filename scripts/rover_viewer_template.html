@@ -55,6 +55,9 @@
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); margin-top: 6px; }
   .swatch { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
   .note { color: var(--text-2); font-size: 13px; margin-top: 14px; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
+  .ghost-row { display: none; }
+  body.ghost-on .ghost-row { display: block; }
 </style>
 </head>
 <body>
@@ -70,6 +73,7 @@
       <option value="5">5 steps / frame</option>
     </select>
     <input id="step" type="range" min="0" value="0" aria-label="Time step">
+    <label class="check"><input id="ghost" type="checkbox"> compare with the starting solution</label>
   </div>
   <div class="layout">
     <div class="map"><canvas id="map" width="720" height="720"></canvas></div>
@@ -87,6 +91,7 @@
           <div><dt>distance to sample</dt><dd id="s-dist"></dd></div>
           <div><dt>form changes so far</dt><dd id="s-switch"></dd></div>
           <div><dt>result of the run</dt><dd id="s-result"></dd></div>
+          <div class="ghost-row"><dt>starting solution (dark grey)</dt><dd id="s-ghost"></dd></div>
         </dl>
       </div>
       <div class="card">
@@ -98,7 +103,8 @@
   </div>
   <p class="note">Recorded with the official ESA simulator (the <code>Record</code> class inside
   <code>run_single_scenario</code>); the line has the colour of the form the rover had on that step.
-  White circle: landing site. Star: sample (radius 6 px).</p>
+  White circle: landing site. Star: sample (radius 6 px). Dark grey rover and dashed line (when ticked): the starting
+  solution of the project, the same controller with all 4 forms set to ones, on the same scenario.</p>
 </main>
 <script>
 const DATA = /*DATA*/null;
@@ -107,6 +113,10 @@ const mapCanvas = $("map"), mctx = mapCanvas.getContext("2d");
 const chart = $("chart"), cctx = chart.getContext("2d");
 const slider = $("step");
 let sc = null, img = new Image(), k = 0, timer = null;
+const GHOST = "#2b2e33";
+const ghostOn = () => $("ghost").checked && sc.ghost;
+const last = () => Math.max(sc.xy.length, ghostOn() ? sc.ghost.xy.length : 0) - 1;   // last step of the timeline
+const at = (arr, i) => arr[Math.min(i, arr.length - 1)];
 
 $("sub").textContent = `Submitted solution, official fitness ${DATA.fitness} · pick a scenario and press Play`;
 const groups = {official: "official scenarios (scored)", new: "new scenarios (never tuned on)"};
@@ -141,18 +151,31 @@ function drawMap() {
   const W = mapCanvas.width;
   mctx.clearRect(0, 0, W, W);
   if (img.complete) mctx.drawImage(img, 0, 0, W, W);
+  const g = ghostOn() ? sc.ghost.xy : null, gn = g ? Math.min(k, g.length - 1) : 0;
+  if (g) {                                             // starting solution: grey dashed line under the real path
+    mctx.strokeStyle = GHOST; mctx.lineWidth = 3; mctx.setLineDash([6, 5]);
+    mctx.beginPath();
+    for (let i = 0; i <= gn; i++) { const p = toCanvas(g[i]); i ? mctx.lineTo(p[0], p[1]) : mctx.moveTo(p[0], p[1]); }
+    mctx.stroke(); mctx.setLineDash([]);
+  }
+  const km = Math.min(k, sc.xy.length - 1);
   mctx.lineCap = "round"; mctx.lineWidth = 4;
-  for (let i = 1; i <= k; i++) {                       // path so far, one piece per step
+  for (let i = 1; i <= km; i++) {                       // path so far, one piece per step
     const a = toCanvas(sc.xy[i - 1]), b = toCanvas(sc.xy[i]);
     mctx.strokeStyle = DATA.colours[sc.mode[i]];
     mctx.beginPath(); mctx.moveTo(a[0], a[1]); mctx.lineTo(b[0], b[1]); mctx.stroke();
+  }
+  if (g) {                                             // grey rover on top of the path (the routes overlap)
+    const q = toCanvas(g[gn]);
+    mctx.fillStyle = GHOST; mctx.strokeStyle = "#fff"; mctx.lineWidth = 2.5;
+    mctx.beginPath(); mctx.arc(q[0], q[1], 9, 0, 2 * Math.PI); mctx.fill(); mctx.stroke();
   }
   const s = toCanvas(sc.start);
   mctx.fillStyle = "#fff"; mctx.strokeStyle = "#000"; mctx.lineWidth = 2;
   mctx.beginPath(); mctx.arc(s[0], s[1], 7, 0, 2 * Math.PI); mctx.fill(); mctx.stroke();
   star(toCanvas(sc.goal), 13);
-  const r = toCanvas(sc.xy[k]);
-  mctx.fillStyle = DATA.colours[sc.mode[k]]; mctx.strokeStyle = "#000"; mctx.lineWidth = 2.5;
+  const r = toCanvas(sc.xy[km]);
+  mctx.fillStyle = DATA.colours[sc.mode[km]]; mctx.strokeStyle = "#000"; mctx.lineWidth = 2.5;
   mctx.beginPath(); mctx.arc(r[0], r[1], 10, 0, 2 * Math.PI); mctx.fill(); mctx.stroke();
 }
 
@@ -176,7 +199,7 @@ function drawChart() {
     cctx.beginPath(); cctx.moveTo(pad + 18, y); cctx.lineTo(W, y); cctx.stroke();
     cctx.fillText(v.toFixed(1), 0, y + 6);
   }
-  for (let i = 0; i <= k; i++) {
+  for (let i = 0; i <= Math.min(k, n - 1); i++) {
     const x = pad + 18 + i / (n - 1 || 1) * (W - pad - 18), y = H - pad - sc.eff[i] * (H - 2 * pad);
     cctx.fillStyle = DATA.colours[sc.mode[i]];
     cctx.fillRect(x - 2.5, y - 2.5, 5, 5);
@@ -186,16 +209,22 @@ function drawChart() {
 }
 
 function update() {
-  const mode = sc.mode[k];
+  const km = Math.min(k, sc.xy.length - 1), mode = sc.mode[km];
   let switches = 0;
-  for (let i = 1; i <= k; i++) if (sc.mode[i] !== sc.mode[i - 1]) switches++;
-  const d = Math.hypot(sc.xy[k][0] - sc.goal[0], sc.xy[k][1] - sc.goal[1]);
-  $("s-step").textContent = `${k} / ${sc.xy.length - 1}`;
+  for (let i = 1; i <= km; i++) if (sc.mode[i] !== sc.mode[i - 1]) switches++;
+  const dist = p => Math.hypot(p[0] - sc.goal[0], p[1] - sc.goal[1]);
+  $("s-step").textContent = `${k} / ${last()}`;
   $("s-form").textContent = `form ${mode + 1}`;
-  $("s-eff").textContent = sc.eff[k].toFixed(2);
-  $("s-dist").textContent = `${d.toFixed(1)} px`;
+  $("s-eff").textContent = sc.eff[km].toFixed(2);
+  $("s-dist").textContent = `${dist(sc.xy[km]).toFixed(1)} px`;
   $("s-switch").textContent = switches;
-  $("s-result").textContent = k === sc.xy.length - 1 ? `${sc.outcome}, ${sc.score.toFixed(2)}` : "…";
+  $("s-result").textContent = k >= sc.xy.length - 1 ? `${sc.outcome} at step ${sc.xy.length - 1}, ${sc.score.toFixed(2)}` : "…";
+  document.body.classList.toggle("ghost-on", Boolean(ghostOn()));
+  if (ghostOn()) {
+    const g = sc.ghost, n = g.xy.length - 1;
+    $("s-ghost").textContent = k >= n ? `${g.outcome} at step ${n}, ${g.score.toFixed(2)}`
+                                      : `${dist(at(g.xy, k)).toFixed(1)} px to go`;
+  }
   DATA.forms.forEach((_, i) => {
     const el = $("form" + i), on = i === mode;
     el.classList.toggle("active", on);
@@ -209,30 +238,33 @@ function select(i) {
   stop();
   sc = DATA.scenarios[i]; k = 0;
   $("scenario").value = i;
-  slider.max = sc.xy.length - 1;
+  slider.max = last();
   img = new Image(); img.onload = update; img.src = sc.image;
   update();
 }
 
 function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
 function play() {
-  if (k >= sc.xy.length - 1) k = 0;
+  if (k >= last()) k = 0;
   $("play").textContent = "Pause";
   timer = setInterval(() => {
-    k = Math.min(k + Number($("speed").value), sc.xy.length - 1);
+    k = Math.min(k + Number($("speed").value), last());
     update();
-    if (k === sc.xy.length - 1) stop();
+    if (k === last()) stop();
   }, 50);
 }
 
 $("scenario").addEventListener("change", e => select(Number(e.target.value)));
 $("play").addEventListener("click", () => timer ? stop() : play());
 slider.addEventListener("input", () => { stop(); k = Number(slider.value); update(); });
+$("ghost").addEventListener("change", () => { slider.max = last(); k = Math.min(k, last()); update(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
-// start: map 3, scenario 2 (the canyon crossing), or the address #<scenario 1-30>-<step>, e.g. #25-420
-const [h1, h2] = location.hash.slice(1).split("-").map(Number);
+// start: map 3, scenario 2 (the canyon crossing), or the address #<scenario>-<step>[-g], e.g. #25-420;
+// a final "-g" ticks the comparison with the starting solution, e.g. #12-0-g
+const hash = location.hash.slice(1).split("-"), [h1, h2] = hash.map(Number);
+$("ghost").checked = hash[2] === "g";
 select(h1 >= 1 && h1 <= DATA.scenarios.length ? h1 - 1 : 11);
-if (h2 > 0) { k = Math.min(h2, sc.xy.length - 1); update(); }
+if (h2 > 0) { k = Math.min(h2, last()); update(); }
 </script>
 </body>
 </html>

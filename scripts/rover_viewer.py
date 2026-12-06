@@ -1,5 +1,7 @@
 """Interactive page (one offline HTML file) to replay the submitted rover in any of the 30 scenarios, and in
-NEW_PER_MAP new scenarios per map that were never used for tuning (the held-out set of Decision 20).
+NEW_PER_MAP new scenarios per map that were never used for tuning (the held-out set of Decision 20). For
+comparison every scenario also carries the run of the starting solution (controller with all-ones forms, the
+first row of the progress table), shown as a grey "ghost" rover when the box on the page is ticked.
 
 usage: python scripts/rover_viewer.py
 Reads results/rover_paths.pkl (written by scripts/rover_paths.py) and writes docs/viewer/rover_viewer.html.
@@ -17,6 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
+import controller
 import layout
 import trajectories
 from rover_paths import CACHE, FORM_COLOURS, crop
@@ -66,17 +69,26 @@ def square_box(path, height: int, width: int) -> tuple[int, int, int, int]:
     return x0, x0 + size, y0, y0 + size
 
 
-def scenario_data(path, terrain, name=None) -> dict:
+def ghost_data(path) -> dict:
+    """The comparison run: only positions (0.1 px), how it ended and its score."""
+    return {"xy": np.round(path.xy, 1).tolist(), "outcome": path.outcome, "score": round(path.score, 4)}
+
+
+def scenario_data(path, terrain, name=None, ghost=None) -> dict:
     """Everything the page needs for one scenario (coordinates rounded to 0.01 px). A held-out path
-    (scenario_id = -1) is put in the group "new"."""
-    box = square_box(path, *terrain.shape)
+    (scenario_id = -1) is put in the group "new". The window holds the ghost path too."""
+    both = path if ghost is None else trajectories.RoverPath(
+        path.map_id, path.scenario_id, np.vstack([path.xy, ghost.xy]), path.mode, path.efficiency,
+        path.start, path.goal, path.d, path.t)
+    box = square_box(both, *terrain.shape)
     return {"name": name or f"map {path.map_id + 1} · scenario {path.scenario_id + 1}",
             "group": "official" if path.scenario_id >= 0 else "new",
             "outcome": path.outcome, "score": round(path.score, 4), "box": box,
             "xy": np.round(path.xy, 2).tolist(), "mode": path.mode.tolist(),
             "eff": np.round(path.efficiency, 3).tolist(),
             "start": np.round(path.start, 2).tolist(), "goal": np.round(path.goal, 2).tolist(),
-            "image": terrain_picture(terrain, box)}
+            "image": terrain_picture(terrain, box),
+            "ghost": None if ghost is None else ghost_data(ghost)}
 
 
 def new_paths(x, per_map: int = NEW_PER_MAP) -> list:
@@ -90,19 +102,22 @@ def new_paths(x, per_map: int = NEW_PER_MAP) -> list:
     return chosen
 
 
-def build(paths, forms, extra=()) -> str:
-    """The page for the official paths (their mean is the fitness shown) plus the held-out paths in extra."""
+def build(paths, forms, extra=(), ghosts=None) -> str:
+    """The page for the official paths (their mean is the fitness shown) plus the held-out paths in extra;
+    ghosts (optional) = the comparison runs, in the same order as paths + extra."""
     terrains = {}
     scenarios = []
     number = {}
-    for p in list(paths) + list(extra):
+    everything = list(paths) + list(extra)
+    ghosts = [None] * len(everything) if ghosts is None else list(ghosts)
+    for p, g in zip(everything, ghosts):
         if p.map_id not in terrains:
             terrains[p.map_id] = trajectories.heightmap(p.map_id)
         name = None
         if p.scenario_id < 0:
             number[p.map_id] = number.get(p.map_id, 0) + 1
             name = f"map {p.map_id + 1} · new {number[p.map_id]}"
-        scenarios.append(scenario_data(p, terrains[p.map_id], name))
+        scenarios.append(scenario_data(p, terrains[p.map_id], name, g))
     data = {"scenarios": scenarios, "forms": form_pictures(forms), "colours": FORM_COLOURS,
             "fitness": round(float(np.mean([p.score for p in paths])), 6)}
     template = (Path(__file__).parent / "rover_viewer_template.html").read_text(encoding="utf-8")
@@ -113,7 +128,9 @@ if __name__ == "__main__":
     with open(CACHE, "rb") as fh:
         paths = pickle.load(fh)
     x = trajectories.load_submission()
-    html = build(paths, layout.masks(x), new_paths(x))
+    start = controller.steering_chromosome()                    # the starting solution: all-ones forms
+    ghosts = trajectories.record_all(start) + new_paths(start)
+    html = build(paths, layout.masks(x), new_paths(x), ghosts)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(html, encoding="utf-8")
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")

@@ -508,6 +508,12 @@ scenarios (never tuned on)*, holds 12 of the held-out scenarios of section 4.6 (
 official-length set, recorded with the same official simulator, entries 31–42): there the same rover can be
 watched on routes it has never seen (10 of the 12 reached; on map 4 · new 1 the 500 steps end 84 px short of
 the sample after crossing the canyon, and on the 3 190 px route of map 3 · new 2 they end 518 px short).
+The box *compare with the starting solution* adds a dark grey rover: the same controller with all four forms
+set to ones (the first row of the progress table, fitness 2.685) on the same scenario, so the two runs can be
+watched side by side (`rover_viewer.html#12-0-g` opens map 3/2 with it: 280 steps against 186). On the 12
+new scenarios the difference is smaller and mixed: mean 1.87 against 1.97, the submission better on 6 of the
+12. This is the picture of section 4.6: from the starting solution to the submission the score drops by 0.56
+on the official 30 scenarios but by 0.18 on the 60 new ones (2.085 → 1.904, official lengths).
 
 <details><summary>animation of map 5, scenario 5 (the sample just outside the allowed area, collected with the terminal guidance)</summary>
 
@@ -523,6 +529,11 @@ time 155 px short; on map 5/5 the GA stage comes within 2 px of the sample at st
 area (the official code checks the border first), which the terminal guidance (Decision 19) repairs.
 
 ![stages on the same scenarios](docs/img/stage_paths.png)
+
+The first and the last of these runs at the same time on map 3/2 (`scripts/race_animation.py`; dark grey,
+dashed: the starting solution with all-ones forms):
+
+![race on map 3, scenario 2](docs/img/race_map3_sc2.gif)
 
 **Best solution — the 4 forms and the routes (scenario 1 of every map; orange = Dijkstra plan, dots coloured
 by the active form):**
@@ -746,7 +757,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 208 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 214 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -777,7 +788,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 21 end-game threshold | `endgame_morph.py [--more]` | submission + held-out scenarios → `endgame_morph*.csv` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
-| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py`, `stage_paths.py [--plot]`, `maps_overview.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html`, `docs/img/maps.png`; 4 stages → `stage_paths.pkl`, `docs/img/stage_paths.png` |
+| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py`, `stage_paths.py [--plot]`, `race_animation.py [map scenario]`, `maps_overview.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html`, `docs/img/maps.png`; 4 stages → `stage_paths.pkl`, `docs/img/stage_paths.png`, `race_map3_sc2.gif` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
 `scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).
