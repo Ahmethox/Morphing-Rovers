@@ -55,6 +55,16 @@ def test_time_is_the_number_of_steps_over_the_minimum(path):
     assert path.t == pytest.approx((steps - 1) / t_min, rel=1e-6)   # official counts from step 0
 
 
+def test_outcome_tells_the_three_endings_apart():
+    official = importlib.import_module("official.morphing-rovers")
+    assert trajectories.MAX_STEPS == official.SIM_TIME_STEPS
+    make = lambda n, d: trajectories.RoverPath(0, 0, np.zeros((n + 1, 2)), np.zeros(n + 1, int), np.ones(n + 1),
+                                               np.zeros(2), np.ones(2), d, 1.0)
+    assert make(120, 0.0).outcome == "reached"
+    assert make(500, 0.3).outcome == "time over"
+    assert make(424, 0.001).outcome == "left the area"
+
+
 def test_switches_counts_form_changes():
     p = trajectories.RoverPath(0, 0, np.zeros((6, 2)), np.array([0, 0, 2, 2, 1, 1]), np.ones(6),
                                np.zeros(2), np.ones(2), 0.0, 1.0)
@@ -68,3 +78,16 @@ def test_heightmap_is_flipped_to_simulator_coordinates():
     h = raw.shape[0]
     x, y = 700, 1200
     assert hm[y, x] == raw[h - 1 - y, x]
+
+
+def test_animation_frames_cover_the_whole_run_in_order():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    import rover_animation
+    for n in (1, 2, 7, 188, 501):
+        steps = rover_animation.frame_steps(n)
+        moving = steps[:len(steps) - rover_animation.HOLD]
+        assert moving[0] == 0 and moving[-1] == n - 1            # starts at the landing site, ends at the end
+        assert all(0 < b - a <= rover_animation.STEPS_PER_FRAME for a, b in zip(moving, moving[1:]))
+        assert steps[len(moving):] == [n - 1] * rover_animation.HOLD

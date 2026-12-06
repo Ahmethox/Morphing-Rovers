@@ -23,6 +23,12 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
 * **Design log:** 18 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
   Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
 
+![the submitted rover on map 3, scenario 2](docs/img/rover_animation_map3_sc2.gif)
+
+*The submitted rover in the official simulator (map 3, scenario 2; `scripts/rover_animation.py`). The line
+has the colour of the active form; the frame on the right marks that form, and the dots below show how fast
+it drives on the terrain under it. The rover crosses a canyon here and changes its form 19 times.*
+
 **Contents:** [1 Problem](#1-problem-definition) · [2 Why it is hard](#2-why-the-problem-is-hard) ·
 [3 Algorithms](#3-algorithms) · [4 Experiments](#4-experiments-and-results) · [5 Conclusions](#5-conclusions) ·
 [6 Limitations](#6-limitations-and-threats-to-validity) ·
@@ -445,10 +451,17 @@ inside `udp.run_single_scenario`, so the picture *is* the official run: the reco
 2.139263). The colour of the line is the active form. The rover drives almost straight, because the
 controller always turns towards the sample; the colour changes show where it morphs (25 times per run on
 average). The four misses are visible: on map 2/1, map 3/3 and map 6/5 the rover is still on its way when the
-500 steps run out, and on map 5/5 it ends 2 px from the sample (the sample lies outside the allowed area, so
-only a narrow strip counts).
+500 steps run out. On map 5/5 the rover gets within 2 px of the sample, but the sample lies 1.6 px outside
+the allowed area and the official code checks the border before the sample, so the run ends at step 424 as
+"left the area" (`RoverPath.outcome`).
 
 ![all 30 rover paths](docs/img/rover_paths.png)
+
+<details><summary>animation of the near miss on map 5, scenario 5</summary>
+
+![map 5, scenario 5](docs/img/rover_animation_map5_sc5.gif)
+
+</details>
 
 **Best solution — the 4 forms and the routes (scenario 1 of every map; orange = Dijkstra plan, dots coloured
 by the active form):**
@@ -606,7 +619,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 168 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 171 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.139263) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -633,7 +646,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
-| rover paths | `rover_paths.py [--plot]` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png` |
+| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
 `scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).

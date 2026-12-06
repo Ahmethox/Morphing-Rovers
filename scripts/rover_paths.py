@@ -61,8 +61,7 @@ def draw_panel(ax, path, terrain) -> None:
         ax.plot(*path.xy[-1], "X", ms=7, mfc="black", mec="white", mew=0.8, zorder=4)
     ax.set_xlim(x0, x1); ax.set_ylim(y0, y1)
     ax.set_xticks([]); ax.set_yticks([])
-    state = "reached" if path.reached else "missed"
-    ax.set_title(f"map {path.map_id + 1} · sc {path.scenario_id + 1}: {path.score:.2f} ({state})", fontsize=8.5)
+    ax.set_title(f"map {path.map_id + 1} · sc {path.scenario_id + 1}: {path.score:.2f} ({path.outcome})", fontsize=8.5)
 
 
 def plot(paths: list) -> None:

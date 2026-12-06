@@ -17,6 +17,8 @@ import numpy as np
 
 import evaluate
 
+MAX_STEPS = 500      # official SIM_TIME_STEPS: a run that is not finished after 500 steps ends there
+
 
 @dataclass
 class RoverPath:
@@ -40,6 +42,14 @@ class RoverPath:
     def reached(self) -> bool:
         """True when the rover came within the sample radius (the official d is then exactly 0)."""
         return self.d == 0.0
+
+    @property
+    def outcome(self) -> str:
+        """How the run ended: 'reached', 'time over' (500 steps), or 'left the area' (the rover crossed the
+        border of the allowed area, which also ends the run and counts as the maximum time)."""
+        if self.reached:
+            return "reached"
+        return "time over" if len(self.xy) - 1 >= MAX_STEPS else "left the area"
 
     @property
     def switches(self) -> int:
@@ -84,8 +94,9 @@ def load_submission(path: str = "submission/morphing-rovers.json") -> np.ndarray
 def heightmap(map_id: int) -> np.ndarray:
     """The (blurred) official height map, flipped so that row y is the simulator's y coordinate.
 
-    The simulator reads the map at row = H - y (row 0 of the image is the top), so after the flip
-    `heightmap(m)[y, x]` is the terrain under the point (x, y) and the map can be drawn with origin='lower'.
+    Row 0 of the image is the top of the map, so after the flip the map can be drawn with origin='lower' and
+    the simulator's (x, y) coordinates. `heightmap(m)[y, x]` is image row H - 1 - y; the simulator reads row
+    H - y, one pixel away, which does not matter for a picture of a 2 800-pixel map.
     """
     udp, _ = evaluate._load()
     return np.flipud(udp.env.heightmaps[map_id].numpy())
