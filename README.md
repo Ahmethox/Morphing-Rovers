@@ -514,6 +514,10 @@ and part of it is unavoidable because of the cooldown. The replay page shows the
 recorded forms (`RoverPath.locked_steps`): **73 %** is lost on steps where a morph is forbidden because the
 form changed in the 8 steps before, 17 % on the step of a morph itself (the official code computes the speed
 before the morph), and only **10 %** on steps where a morph was allowed and the network did not ask for one.
+The same script asks whether each of the 753 form changes paid off (new minus old form speed, summed over
+the steps until the next change, on the positions of the real run): **64 %** did, **36 %** did not; the bad
+ones cost 0.058 speed factor per step, about 12 % of the mean speed. A morph decision that could tell
+these apart in advance is exactly the look-ahead of Decision 14 (−10 % in the fast simulator).
 
 **Interactive replay:** [docs/viewer/rover_viewer.html](docs/viewer/rover_viewer.html) (`scripts/rover_viewer.py`) is
 one offline HTML file: download it and open it in a browser (GitHub shows only its source). Pick any of the
@@ -776,7 +780,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 218 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 219 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 

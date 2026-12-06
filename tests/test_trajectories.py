@@ -194,3 +194,15 @@ def test_recorded_form_changes_respect_the_cooldown(path):
     # the official run never changes form on a step that locked_steps calls locked
     changed = path.mode[1:] != path.mode[:-1]
     assert not np.any(changed & path.locked_steps)
+
+
+def test_morph_gain_compares_new_and_old_form_until_the_next_change():
+    _scripts()
+    import form_speeds
+    mode = np.array([0, 0, 1, 1, 1, 0])                      # change to 1 after step 2, back to 0 after step 5
+    speeds = np.array([[0.5, 0.1], [0.5, 0.1], [0.2, 0.9], [0.3, 0.6], [0.4, 0.4]])
+    p = trajectories.RoverPath(0, 0, np.zeros((6, 2)), mode, np.ones(6), np.zeros(2), np.ones(2), 0.0, 1.0,
+                               speeds=speeds)
+    # first change: steps 3, 4, 5 in form 1 instead of 0 -> (0.9-0.2) + (0.6-0.3) + (0.4-0.4) = 1.0
+    # second change: no step left in the run -> 0
+    assert np.allclose(form_speeds.morph_gains(p), [1.0, 0.0])

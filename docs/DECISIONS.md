@@ -638,3 +638,9 @@ Checked with the submission (official fitness 2.123711), on the official runs th
   So the network's "when" decision is rarely a missed chance in the moment; the loss is the price of having
   morphed earlier — which is exactly the trade-off the look-ahead of Decision 14 is about (spend a morph
   only if the new form stays the better one long enough).
+- **Did each morph pay off? (`form_speeds.morph_gains`)** For each of the 753 form changes: (speed of the
+  new form − speed of the old form) summed over the steps until the next change, on the positions of the
+  real run (an approximation: without the morph the rover would drift slightly elsewhere). 64.4 % paid off,
+  35.5 % did not; the bad ones cost 517 speed-factor steps = 0.058 per step (≈ 12 % of the mean 0.482).
+  Avoiding them is what the look-ahead of Decision 14 would do (−10 % in the fast simulator): two different
+  measurements (speed here, score there) give a remaining gain of a similar size.
