@@ -467,3 +467,31 @@ flowchart TD
 ```
 
 ![terminal_guidance](diag_terminal_guidance.png)
+
+## heldout
+
+```mermaid
+```mermaid
+flowchart TD
+    s(["Start uniform in the allowed area"])
+    g["Goal = start + uniform distance<br/>(250-3500 px), uniform direction"]
+    q{"Goal inside the<br/>allowed area?"}
+    w["Write (start, goal) into one slot of the<br/>official table, run_single_scenario, restore"]
+    c["Every stage on 30 official + 60 new scenarios;<br/>paired change per step, mean +- SE"]
+    r(["GA step carries over fully;<br/>last ES and terminal rule: not at all"])
+    s --> g
+    g --> q
+    q -->|no| g
+    q -->|yes| w
+    w --> c
+    c --> r
+    classDef box fill:#e8f0fe,stroke:#3b6fd8,color:#111
+    class g,w,c box
+    classDef round fill:#e6f6ec,stroke:#2e8b57,color:#111
+    class s,r round
+    classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
+    class q diamond
+```
+```
+
+![heldout](diag_heldout.png)

@@ -32,6 +32,7 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 | 11. Parashikimi përpara (look-ahead) | Ndërrim vetëm kur forma e re është më e mirë edhe 32 px përpara: −10 % në simulatorin e shpejtë, por rrjeti nuk e llogarit dot me lexim linear (Vendimi 14). | punë e ardhshme |
 | 12. Ablacion + ndjeshmëri | Fikim një komponent në kohë: format +0.55, ndërrimi +0.38, koha e ndërrimit +0.08; lexuesi me veçori të rastësishme 0. Zgjidhja është një "gropë" e ngushtë: 0.5–1 % ndryshim i fitimit kushton 0.01–0.03; 300 pika të rastësishme përreth japin 2.177 ± 0.0085, pra 2.139 (4.4 σ) nuk është vetëm fat (Vendimi 17). | çfarë ka rëndësi |
 | 13. Drejtim në fund (terminal guidance) | Afër mostrës roveri synon 14° anash saj dhe mbërrin me një kthesë, jo drejt. Kështu mbledh mostrën e hartës 5/5, që ndodhet 1.6 px jashtë zonës së lejuar (Vendimi 19). | **2.1253** (dorëzuar) |
+| 14. Skenarë të rinj (held-out) | 60 skenarë të rinj në të njëjtat harta, kurrë të përdorur për akordim. Hapat strukturorë (GA + θ) japin po aq fitim; akordimi i fundit dhe drejtimi në fund jo (Vendimi 20). | sa është aftësi, sa përshtatje |
 
 ---
 
@@ -225,3 +226,15 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     animacionet GIF (`scripts/rover_animation.py`) dhe faqen interaktive `docs/viewer/rover_viewer.html`
     (hape në shfletues, zgjidh skenarin, shtyp Play). Pikërisht animacioni i hartës 5/5 na tregoi që rrugëtimi
     mbaronte në hapin 424 dhe jo në 500, gjë që çoi te Vendimi 19.
+22. **A do të funksiononte zgjidhja juaj edhe në skenarë të tjerë?**
+    E matëm (Vendimi 20, `scripts/heldout_study.py`). Krijuam 60 skenarë të rinj në të njëjtat 6 harta (vend uljeje
+    dhe mostër të rastësishme) dhe i ekzekutuam me simulatorin zyrtar të pandryshuar: shkruajmë pozicionet e
+    reja në tabelën e skenarëve, ekzekutojmë `run_single_scenario` dhe e kthejmë tabelën si ishte. Pastaj
+    krahasuam çdo hap të zgjidhjes skenar për skenar:
+    - GA me simulatorin e shpejtë (θ + format): fiton po aq edhe në skenarët e rinj (−0.046 ± 0.017).
+    - Akordimi zyrtar me 6 parametra: rreth gjysmën (−0.014 ± 0.007 kundrejt −0.027).
+    - Format k-means: një të tretën (−0.15 kundrejt −0.46), dhe në 31 nga 60 skenarë janë më keq.
+    - ES-ja e gjatë zyrtare dhe drejtimi në fund: asgjë (drejtimi në fund nuk ndryshoi asnjë nga 60 skenarët).
+    Përfundimi i ndershëm: hapat e bazuar në strukturë janë aftësi e vërtetë e roverit; përmirësimet e fundit,
+    në shifrën e katërt dhe në mostrën te kufiri, janë përshtatje me 30 skenarët zyrtarë. Për garën ato numërojnë
+    (ajo vlerëson pikërisht këta 30), por nuk pretendojmë se e bëjnë roverin më të mirë në përgjithësi.

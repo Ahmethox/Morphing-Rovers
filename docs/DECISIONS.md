@@ -506,6 +506,37 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   Decision 17 were done on the 2.139 solution. The rule only changes the last 1.8 % of every route (d/d0 < r + 0.01), so
   their conclusions about the forms, θ and the gain are unchanged.
 
+## Decision 20 — Held-out scenarios: which improvements generalise?
+- **Why:** every step of the solution was chosen on the 30 official scenarios, so the official fitness mixes
+  real skill with fitting to those 30 (README section 6, point 3). The pit-shaped optimum (Decision 17) and the
+  terminal guidance (Decision 19) made the question pressing.
+- **What:** `src/heldout.py` draws new scenarios on the six official maps: landing site uniform in the allowed
+  area (10 px margin), sample at a uniform distance of 250–3 500 px in a uniform direction, redrawn until it is
+  inside the allowed area (rejection sampling). The official simulator reads the positions from its module
+  table `SCENARIO_POSITIONS`, so `heldout.run` writes the new pair into one slot, calls the unchanged
+  `run_single_scenario` and restores the slot (tests: an official pair gives exactly the official score; the
+  table is unchanged afterwards). Pitfall found on the way: `esa_problem.load_udp` loads the official file as
+  a *second* module instance, so the table must be taken from the globals of `run_single_scenario` itself;
+  writing into `importlib.import_module("official.morphing-rovers")` silently changed nothing.
+- **Experiment (`scripts/heldout_study.py`, seed 2026, 60 scenarios):** the seven stages of README 4.1 on the 30
+  official and the 60 new scenarios; changes compared per scenario (paired), mean ± standard error.
+- **Result:** the GA step (θ + forms on the fast simulator) carries over completely (−0.040 officially,
+  −0.046 ± 0.017 new, 39 of 60 better); the official 6-parameter tuning about half (−0.027 vs −0.014 ± 0.007);
+  the k-means forms a third (−0.457 vs −0.155 ± 0.065, with 31 of 60 new scenarios worse: the official
+  scenarios happen to punish the all-ones form); the long official ES (−0.0011 vs −0.0001 ± 0.0005) and the
+  terminal guidance (−0.0139 vs exactly 0, no new scenario changed at all) do not carry over.
+- **Interpretation:** the more parameters were tuned directly on the 30 scenarios, and the finer the
+  improvement, the less of it is skill. This is consistent with the roughness (Decision 13) and the narrow pit
+  (Decision 17): fourth-decimal gains are properties of the 30 scenarios, not of the rover. For the
+  competition they still count (it scores exactly these 30); in the report we claim them only as such.
+- **Complexity:** drawing n scenarios: expected O(n / p) draws, p = acceptance rate of the goal (about one
+  half here). Scoring: one official run per stage and scenario, O(K · (30 + n) · T · c) for K stages;
+  7 · 90 = 630 runs, 3 min on 8 cores.
+- **Alternatives / limits:** new *maps* would be the stronger test but only the six official height maps
+  exist; 60 scenarios give standard errors of 0.0005–0.06 for the changes, enough to separate "carries over"
+  from "does not" for every step; the absolute levels are not comparable (random scenarios are easier: 59 of
+  60 reached, mean 1.86).
+
 ## Finding — why samples are missed
 Checked with the best solution (official fitness 2.139):
 - **Map 2/scenario 1, map 3/scenario 3, map 6/scenario 5:** very long routes (T_min = 316, 317 and 213 steps);

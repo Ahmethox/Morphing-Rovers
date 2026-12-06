@@ -148,6 +148,14 @@ DIAGRAMS = {
         Node("b", "Best: r = 0.008, offset = -14 deg\n2.1393 -> 2.1253 (27/30)", "round")],
         [("d", "n", ""), ("a", "w", ""), ("n", "w", ""), ("w", "o", ""), ("o", "g", "which r, offset?"),
          ("g", "b", "")]),
+    "heldout": Diagram("Held-out scenarios: which improvements generalise?", [
+        Node("s", "Start uniform in the allowed area", "round"),
+        Node("g", "Goal = start + uniform distance\n(250-3500 px), uniform direction"),
+        Node("q", "Goal inside the\nallowed area?", "diamond"),
+        Node("w", "Write (start, goal) into one slot of the\nofficial table, run_single_scenario, restore"),
+        Node("c", "Every stage on 30 official + 60 new scenarios;\npaired change per step, mean +- SE"),
+        Node("r", "GA step carries over fully;\nlast ES and terminal rule: not at all", "round")],
+        [("s", "g", ""), ("g", "q", ""), ("q", "g", "no"), ("q", "w", "yes"), ("w", "c", ""), ("c", "r", "")]),
 }
 
 if __name__ == "__main__":

@@ -80,3 +80,4 @@ each one is also shown in its README section.
 - [3.12 trust-region model management](img/diag_trust_region.png)
 - [3.13 exact Mann-Whitney test (DP)](img/diag_mann_whitney_dp.png)
 - [3.14 terminal guidance](img/diag_terminal_guidance.png)
+- [4.6 held-out scenarios](img/diag_heldout.png)
