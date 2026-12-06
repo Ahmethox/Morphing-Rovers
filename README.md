@@ -508,6 +508,15 @@ the sample after crossing the canyon, and on the 3 190 px route of map 3 · new 
 
 </details>
 
+**What the steps changed, seen on the route (`scripts/stage_paths.py`):** the same three scenarios driven by
+the solution after four steps of the progress table. The routes are almost identical, because every stage
+steers towards the sample; what the forms and the switching rule change is the *speed* along the route. On
+map 3/2 the all-ones forms need 280 steps and the submission 186; on map 5/4 the all-ones rover runs out of
+time 155 px short; on map 5/5 the GA stage comes within 2 px of the sample at step 424 but outside the allowed
+area (the official code checks the border first), which the terminal guidance (Decision 19) repairs.
+
+![stages on the same scenarios](docs/img/stage_paths.png)
+
 **Best solution — the 4 forms and the routes (scenario 1 of every map; orange = Dijkstra plan, dots coloured
 by the active form):**
 
@@ -761,7 +770,7 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 21 end-game threshold | `endgame_morph.py [--more]` | submission + held-out scenarios → `endgame_morph*.csv` |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
-| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html` |
+| rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py`, `stage_paths.py [--plot]` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html`; 4 stages → `stage_paths.pkl`, `docs/img/stage_paths.png` |
 | submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
 `scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).
