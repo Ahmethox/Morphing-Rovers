@@ -358,7 +358,7 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Complexity:** expanding 80 ring values to 4 masks O(4·121); the rest as Decision 4.
 
 ## Decision 17 — Ablation: which components of the final solution actually matter?
-- **Why:** the progress table (README 4.1) shows the components in the order they were *added*, so each one
+- **Why:** the table of README 4.1 shows the components in the order they were *added*, so each one
   is judged only next to the earlier ones. An ablation answers the opposite question: starting from the final
   chromosome, how much does the fitness drop when *one* component is switched off and everything else stays?
 - **What:** `scripts/ablation.py`, one official evaluation (all 30 scenarios) per variant, ~2 minutes in all.
@@ -442,7 +442,7 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   on 8 cores. The order-statistics estimate is a Monte Carlo of R = 20 000 repeats, O(R · n).
 
 ## Decision 18 — Code review: one copy of every algorithm, each refactor proven identical
-- **Why:** code that exists in several copies can drift apart, and the student has to explain every copy.
+- **Why:** code that exists in several copies can drift apart, and every copy would have to be explained and tested.
   A review of `src/` and `scripts/` (searching for repeated code, unused functions and unused imports with
   small AST scripts) found four duplications; none of the 13 modules has dead functions or unused imports.
 - **What changed, and how each change was verified:**
@@ -576,7 +576,7 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
 - **Complexity:** building the rule O(n); the study O(G · (30 + n) · T · c) for G grid points and n held-out
   scenarios.
 - **Decision:** rejected; the submission does not use the rule (a gain inside one standard error is not
-  worth a second rule that the student has to defend). The code and the test stay as a documented
+  worth a second rule in the controller). The code and the test stay as a documented
   negative result, like DAgger (Decision 8).
 
 ## Decision 22 — A second official ES on top of the terminal guidance

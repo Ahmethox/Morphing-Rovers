@@ -1,4 +1,4 @@
-"""Figures for the report -> docs/img/ (docs/figures belongs to VSI: `tasks.py report` rewrites it).
+"""Figures for the report: the four forms and the routes of scenario 1 of every map -> docs/img/forms.png, trajectories.png.
 
 usage: python scripts/figures.py <chromosome .npy>
 """

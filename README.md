@@ -22,8 +22,7 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
   steps of the project, and an offline replay page (`docs/viewer/rover_viewer.html`) that also shows 12
   held-out scenarios and, on request, the starting solution beside the submitted one. The pictures showed why
   the map 5/5 sample was missed, which led to the terminal guidance (Decision 19).
-* **Design log:** 22 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md); defence notes in
-  Albanian in [docs/MBROJTJA.md](docs/MBROJTJA.md).
+* **Design log:** 22 decisions with alternatives in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ![the submitted rover on map 3, scenario 2](docs/img/rover_animation_map3_sc2.gif)
 
@@ -36,16 +35,16 @@ it drives on the terrain under it. The rover crosses a canyon here and changes i
 [6 Limitations](#6-limitations-and-threats-to-validity) ·
 [Tools](#tools-used) · [Layout](#repository-layout) · [Reproducing](#reproducing-the-results)
 
-## Quick start
+## How to run
 ```bash
-python tasks.py start     # data, tests, first run, charts, report, progress
-python tasks.py test      # unit tests
-python tasks.py run       # all algorithms -> results/metrics.csv + submission JSON
-python tasks.py plots     # charts
-python scripts/check_submission.py   # official udp.fitness of the submission file -> 2.123711 (~20 s)
+python -m venv .venv                       # once: own Python environment
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python tasks.py data         # once: official ESA evaluation code and maps
+.venv/Scripts/python scripts/check_submission.py   # official fitness of the submission -> 2.123711 (~20 s)
+.venv/Scripts/python -m pytest -q          # tests
+.venv/Scripts/python tasks.py run          # every algorithm with a short budget -> results/metrics.csv
 ```
-`tasks.py start` creates a `.venv`; afterwards run everything with its Python (on Windows
-`.venv\Scripts\python tasks.py test`). The recorded rover runs can be watched offline in
+(`.venv/bin/python` on Linux / macOS.) The recorded rover runs can be watched offline in
 `docs/viewer/rover_viewer.html` (open it in a browser).
 
 ## Report
@@ -319,7 +318,7 @@ offsets never do; the larger the radius and the offset, the more the other 29 ro
 All numbers are the official fitness (mean over the 30 scenarios, lower is better, 1.0 = ideal), measured on
 a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](docs/DECISIONS.md).
 
-#### 4.1 Progress of the solution
+#### 4.1 How the solution improved, step by step
 | step | what changed | official fitness |
 |---|---|---|
 | official example chromosome | — | 7.985 |
@@ -536,7 +535,7 @@ official-length set, recorded with the same official simulator, entries 31–42)
 watched on routes it has never seen (10 of the 12 reached; on map 4 · new 1 the 500 steps end 84 px short of
 the sample after crossing the canyon, and on the 3 190 px route of map 3 · new 2 they end 518 px short).
 The box *compare with the starting solution* adds a dark grey rover: the same controller with all four forms
-set to ones (the first row of the progress table, fitness 2.685) on the same scenario, so the two runs can be
+set to ones (the first row of the table in 4.1, fitness 2.685) on the same scenario, so the two runs can be
 watched side by side (`rover_viewer.html#12-0-g` opens map 3/2 with it: 280 steps against 186). On the 12
 new scenarios the difference is smaller and mixed: mean 1.87 against 1.97, the submission better on 6 of the
 12. This is the picture of section 4.6: from the starting solution to the submission the score drops by 0.56
@@ -549,7 +548,7 @@ on the official 30 scenarios but by 0.18 on the 60 new ones (2.085 → 1.904, of
 </details>
 
 **What the steps changed, seen on the route (`scripts/stage_paths.py`):** the same three scenarios driven by
-the solution after four steps of the progress table. The routes are almost identical, because every stage
+the solution after four steps of the table in 4.1. The routes are almost identical, because every stage
 steers towards the sample; what the forms and the switching rule change is the *speed* along the route. On
 map 3/2 the all-ones forms need 280 steps and the submission 186; on map 5/4 the all-ones rover runs out of
 time 155 px short; on map 5/5 the GA stage comes within 2 px of the sample at step 424 but outside the allowed
@@ -601,35 +600,26 @@ log(size) (slope 1 = linear; ranges over three runs — small inputs take micro-
 
 ![Mann-Whitney scaling](docs/img/stats_scaling.png)
 
-#### 4.5 Automatic results table (`python tasks.py run --budget 60`)
+#### 4.5 All algorithms with the same short budget (`python tasks.py run --budget 60`)
 How to read it:
-* every algorithm had a 60 s budget; `fitness` is the official `udp.fitness` of its result;
-* `evaluated` counts what each method evaluates: official evaluations on 6 scenarios (random search),
+* every algorithm had a 60 s budget; the last column is the official `udp.fitness` of its result;
+* `evaluations` counts what each method evaluates: official evaluations on 6 scenarios (random search),
   surrogate or fast-simulator evaluations (k-means, ES, GA), plus official evaluations (multi-fidelity);
 * random search managed only 2 samples: starting the worker pool (each process loads the 6 maps) takes most
   of the 60 s, and random rovers never arrive, so every scenario runs all 500 steps;
 * `multi_fidelity` with 60 s reaches 2.180; with 25 minutes (Decision 5) the same method reaches 2.140, and
   the long official ES (Decision 10) 2.139, later improved to the submitted 2.1237 (Decisions 19, 22);
-* the charts under the table are drawn by VSI and are generic. In the convergence chart one line holds the
-  values of three *different* objectives in turn (the k-means surrogate travel time ≈ 1.46, then the
-  fast-simulator cost, then the official fitness ≈ 2.2), so a step upwards is a change of objective, not a
-  worse solution; the real convergence comparison is in 4.2 (`compare_seeds.png`). The three scaling charts
-  have one instance, hence one point per algorithm; the scaling study is in 4.4.
-| instance | algorithm | seconds | peak_mb | evaluated | pruned | pruned_pct | fitness |
-|---|---|---|---|---|---|---|---|
-| morphing-rovers | official_example | 0.0029 | 0.16 | 1 | 0 | 0 | 7.985 |
-| morphing-rovers | random_search | 65.79 | 1.175 | 2 | 0 | 0 | 10.04 |
-| morphing-rovers | hand_designed | 0.0006 | 0.153 | 1 | 0 | 0 | 2.685 |
-| morphing-rovers | velocity_kmeans | 92.29 | 34.5 | 1603 | 0 | 0 | 2.206 |
-| morphing-rovers | es_fastsim | 102.3 | 57.37 | 863 | 0 | 0 | 2.197 |
-| morphing-rovers | ga_fastsim | 80.46 | 57.37 | 950 | 0 | 0 | 2.188 |
-| morphing-rovers | multi_fidelity | 116.6 | 57.37 | 653 | 0 | 0 | 2.18 |
+* the convergence of the methods over 10 seeds is in 4.2, the running-time study in 4.4.
 
-![convergence_morphing-rovers](docs/figures/convergence_morphing-rovers.png)
-![quality_fitness](docs/figures/quality_fitness.png)
-![scaling_evaluated](docs/figures/scaling_evaluated.png)
-![scaling_peak_mb](docs/figures/scaling_peak_mb.png)
-![scaling_seconds](docs/figures/scaling_seconds.png)
+| algorithm | seconds | peak memory (MB) | evaluations | official fitness |
+|---|---|---|---|---|
+| official_example | 0.0029 | 0.16 | 1 | 7.985 |
+| random_search | 65.79 | 1.175 | 2 | 10.04 |
+| hand_designed | 0.0006 | 0.153 | 1 | 2.685 |
+| velocity_kmeans | 92.29 | 34.5 | 1603 | 2.206 |
+| es_fastsim | 102.3 | 57.37 | 863 | 2.197 |
+| ga_fastsim | 80.46 | 57.37 | 950 | 2.188 |
+| multi_fidelity | 116.6 | 57.37 | 653 | 2.18 |
 
 #### 4.6 Held-out scenarios: which improvements generalise? (Decision 20)
 Every number above was tuned on the same 30 official scenarios. To see how much of each step is real skill,
@@ -789,7 +779,6 @@ What the numbers above do **not** show, and why:
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
 | `tests/` | 220 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
-| `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
 ## Reproducing the results
 Every number in the report comes from one script in `scripts/` (run from the repository root with the
