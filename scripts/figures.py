@@ -10,6 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import esa_problem, layout
+from rover_paths import FORM_COLOURS   # the form colours of all rover pictures
 
 OUT = Path("docs/img")
 udp = esa_problem.load_udp("morphing-rovers")
@@ -21,7 +22,7 @@ forms = layout.masks(x)
 fig, axes = plt.subplots(1, 4, figsize=(12, 3.2))
 for i, ax in enumerate(axes):
     im = ax.imshow(forms[i], cmap="terrain")
-    ax.set_title(f"form {i}"); ax.axis("off"); fig.colorbar(im, ax=ax, shrink=0.8)
+    ax.set_title(f"form {i + 1}", color=FORM_COLOURS[i]); ax.axis("off"); fig.colorbar(im, ax=ax, shrink=0.8)
 fig.suptitle("Rover forms (11x11 terrain masks) of the best solution")
 fig.tight_layout(); fig.savefig(OUT / "forms.png", dpi=120); plt.close(fig)
 
@@ -46,8 +47,8 @@ for m, ax in enumerate(axes.flat):
     # map row = H - y (official convention)
     ax.imshow(hmap, cmap="gray", extent=(0, hmap.shape[1], 0, H), origin="upper")
     path = np.array(plans[(m, 0)]["path"])
-    ax.plot(path[:, 0], path[:, 1], "--", color="orange", lw=1.5, label="Dijkstra plan")
-    ax.scatter(xs, ys, c=modes, cmap="tab10", vmin=0, vmax=9, s=6, label="rover (colour = form)")
+    ax.plot(path[:, 0], path[:, 1], "--", color="#7b3fc4", lw=1.5, label="Dijkstra plan")
+    ax.scatter(xs, ys, c=[FORM_COLOURS[f] for f in modes], s=6, label="rover (colour = form)")
     ax.plot(*start.numpy(), "go", ms=8, label="landing site"); ax.plot(*goal.numpy(), "r*", ms=14, label="sample")
     ax.set_xlim(x0, x1); ax.set_ylim(y0, y1)
     ax.set_title(f"map {m+1}, scenario 1: {t+1} steps (T_min {d0/11:.0f})")

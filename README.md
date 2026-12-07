@@ -5,8 +5,8 @@ Algorithm Design & Analysis project, based on the ESA SpOC 2 challenge
 Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
 
 <!-- vsi:status:start -->
-**Progress / Progresi:** `███████████████░ 95%  (20/21)`  
-**Next step / Hapi i radhës:** Defense preparation: can explain every algorithm and design decision
+**Progress / Progresi:** `████████████████ 100%  (21/21)`  
+**All requirements done / Të gjitha kërkesat u kryen.**
 <!-- vsi:status:end -->
 
 ## Summary
@@ -18,7 +18,7 @@ Problem statement: [docs/PROBLEM.md](docs/PROBLEM.md).
   terminal-guidance rule aims slightly beside it (this collects a sample that lies just outside the allowed area).
 * **Analysis:** exact lower bounds (Dijkstra for steering, dynamic programming for the morph timing), a
   measured explanation of why surrogate models stop helping (the objective is rough at the 0.01 % scale),
-  a statistical comparison of the optimisers over seeds, an ablation and sensitivity study of the submitted
+  a statistical comparison of the optimisers over seeds, an ablation and sensitivity study of the tuned
   solution (what each component is worth, how narrow the optimum is, how much of it is luck), a held-out
   test on 60 new scenarios of the same maps that separates real skill from fitting to the 30 official ones
   (4.6), and theory-vs-measurement checks of every complexity claim.
@@ -330,7 +330,7 @@ a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](
 |---|---|---|
 | official example chromosome | — | 7.985 |
 | random search (60 s) | uniform samples in the bounds | 9.356 |
-| hand-designed controller | steer straight to the sample, all-ones masks | 2.686 |
+| hand-designed controller | steer straight to the sample, all-ones masks | 2.685 |
 | velocity k-means masks | 4 forms = clusters of terrain patches | 2.228 |
 | + (1+1)-ES on the surrogate | travel-time surrogate optimised directly | 2.207 |
 | + morph threshold, GA on the fast simulator | morph only when slow (θ ≈ 0.35) | 2.167 |
@@ -342,6 +342,12 @@ a laptop with 8 logical cores. Design log with all details: [docs/DECISIONS.md](
 
 **Ablation** (`scripts/ablation.py`, Decision 17): the opposite view: start from the 2.139 solution (before the terminal
 guidance of Decision 19, which only changes the last steps of a route) and switch off *one* component, everything else unchanged (official fitness, all 30 scenarios).
+
+> **Note on the word "submitted" in this part.** The ablation, sensitivity, θ × gain grid and selection-effect
+> studies below were run on the 2.1393 solution, which was the submission at that time (Decision 10), and
+> their figures and tables call it "submitted". The final submission (2.1237) adds the terminal guidance
+> (Decision 19) and a second official ES over the same 44 parameters (Decision 22); the studies describe the
+> landscape around that earlier point, and we did not repeat them (several hours of official evaluations).
 
 | switched off / reset | fitness | change |
 |---|---|---|
@@ -456,6 +462,8 @@ The two big remaining sources of loss are the morph cooldown and steering throug
 decisions based on the terrain *ahead*. Our attempts to learn them (imitation learning, Decision 8;
 random-feature morph policy, Decision 9) have not beaten the hand-designed controller yet.
 
+#### 4.3a The submitted rover, scenario by scenario, and pictures of its runs
+
 **Best solution, every scenario** (`scripts/per_scenario.py`; score = (1 + d/d0) · T/T_min, mean = 2.1237):
 
 <details><summary>table of the 30 scenarios</summary>
@@ -560,7 +568,7 @@ dashed: the starting solution with all-ones forms):
 
 ![race on map 3, scenario 2](docs/img/race_map3_sc2.gif)
 
-**Best solution — the 4 forms and the routes (scenario 1 of every map; orange = Dijkstra plan, dots coloured
+**Best solution — the 4 forms and the routes (scenario 1 of every map; purple dashed = Dijkstra plan, dots coloured
 by the active form):**
 
 ![forms](docs/img/forms.png)
@@ -607,7 +615,12 @@ How to read it:
 * random search managed only 2 samples: starting the worker pool (each process loads the 6 maps) takes most
   of the 60 s, and random rovers never arrive, so every scenario runs all 500 steps;
 * `multi_fidelity` with 60 s reaches 2.180; with 25 minutes (Decision 5) the same method reaches 2.140, and
-  the long official ES (Decision 10) 2.139 — the submitted solution.
+  the long official ES (Decision 10) 2.139, later improved to the submitted 2.1237 (Decisions 19, 22);
+* the charts under the table are drawn by VSI and are generic. In the convergence chart one line holds the
+  values of three *different* objectives in turn (the k-means surrogate travel time ≈ 1.46, then the
+  fast-simulator cost, then the official fitness ≈ 2.2), so a step upwards is a change of objective, not a
+  worse solution; the real convergence comparison is in 4.2 (`compare_seeds.png`). The three scaling charts
+  have one instance, hence one point per algorithm; the scaling study is in 4.4.
 <!-- vsi:results:start -->
 _Generated by VSI on 2026-12-03 from `results/metrics.csv`._
 
@@ -712,7 +725,7 @@ ahead, not on how much road is left.
    significantly *worse* (p = 0.029): a single run would not have shown either (Decision 15).
 9. **Know what the score is made of.** Switching off one component at a time shows that the forms (+0.55)
    and morphing at all (+0.38) carry the result, the morph *timing* adds 0.08, and one searched component (the
-   random-feature read-out) contributes nothing. The submitted point is a pit < 1 % wide in every tuned
+   random-feature read-out) contributes nothing. The tuned point (2.139) is a pit < 1 % wide in every tuned
    parameter, 4.4 σ below random nearby points: found by the search, exact for these 30 scenarios, but not a
    robust optimum (Decision 17).
 10. **Held-out scenarios separate skill from fitting.** On 60 new scenarios of the same maps the
@@ -746,7 +759,7 @@ What the numbers above do **not** show, and why:
    tuned on, so 2.124 is the value of the official objective, not an estimate of performance on unseen
    scenarios. The held-out study (4.6) measures this directly on new scenarios of the *same six maps*: the
    last tuning steps do not carry over. New maps (other terrain) were not available and are not covered.
-   Where we did tune on a subset, the other scenarios got worse (conclusion 5), and the submitted point is a
+   Where we did tune on a subset, the other scenarios got worse (conclusion 5), and the tuned point (2.139) is a
    narrow pit: a 2 % change of the steering gain costs 0.03 (sensitivity lines in 4.1, Decision 17).
 4. **Small samples in the analysis.** The roughness statement (Decision 13) rests on 18 random directions per
    point, the seed comparison on 10 runs per method, the luck-or-search estimate on 300 random points; the exact tests make the p-values valid for those

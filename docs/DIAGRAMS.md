@@ -65,7 +65,7 @@ All six maps with their 30 scenarios, the allowed area and the routes of the fin
 
 ## Pictures of the rover runs
 
-Recorded with the official simulator (`src/trajectories.py`); each one is also shown in README section 4.3.
+Recorded with the official simulator (`src/trajectories.py`); each one is also shown in README section 4.3a.
 - [all 30 routes, coloured by the active form](img/rover_paths.png) (`scripts/rover_paths.py`)
 - [the same scenarios after four steps of the project](img/stage_paths.png) (`scripts/stage_paths.py`) and the
   [first and last of them side by side on map 3/2](img/race_map3_sc2.gif) (`scripts/race_animation.py`)
