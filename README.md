@@ -48,7 +48,11 @@ python tasks.py test      # unit tests
 python tasks.py run       # all algorithms -> results/metrics.csv + submission JSON
 python tasks.py plots     # charts
 python tasks.py check     # progress against docs/REQUIREMENTS.md
+python scripts/check_submission.py   # official udp.fitness of the submission file -> 2.123711 (~20 s)
 ```
+`tasks.py start` creates a `.venv`; afterwards run everything with its Python (on Windows
+`.venv\Scripts\python tasks.py test`). The recorded rover runs can be watched offline in
+`docs/viewer/rover_viewer.html` (open it in a browser).
 
 ## Report
 
@@ -780,7 +784,7 @@ What the numbers above do **not** show, and why:
 | `src/trajectories.py` | records the official rover paths (position, form, speed per step) for the pictures |
 | `src/algorithms.py` | the algorithms run by `python tasks.py run` |
 | `scripts/` | experiments behind every number in this report and in docs/DECISIONS.md |
-| `tests/` | 219 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
+| `tests/` | 220 tests (layout vs official network, velocity vs official, Dijkstra and DP vs brute force, doc links, …) |
 | `submission/morphing-rovers.json` | submitted decision vector (official fitness 2.123711) |
 | `docs/MBROJTJA.md` | defence preparation (in Albanian) |
 
@@ -807,11 +811,11 @@ Every number in the report comes from one script in `scripts/` (run from the rep
 | 17 ablation, sensitivity | `ablation.py`, `sensitivity.py [--fine \| --scales]`, `pit_grid.py`, `selection_effect.py` | `best_official_es.npy`, `refined_forms.npy` → `ablation*.csv`, `docs/img/ablation*.png`, `sensitivity*.png`, `pit_grid.png`, `selection_effect.png` |
 | 19 terminal guidance | `terminal_guidance.py [--fine]` | `best_official_es.npy` (2.1393) → `terminal_guidance*.csv`, `terminal_guidance_best.npy` (2.1253); `--plot` → `docs/img/terminal_guidance.png` |
 | 20 held-out scenarios | `heldout_study.py [per_map] [seed] [uniform\|official]` (`--plot` redraws) | stages of 4.1 → `heldout[_official].csv`, `docs/img/heldout.png` |
-| 22 second official ES | `official_es.py results/terminal_guidance_best.npy 3600 results/best_official_es_tg.npy 11 0.5` | → `best_official_es_tg.npy` (2.1237) |
 | 21 end-game threshold | `endgame_morph.py [--more]` | submission + held-out scenarios → `endgame_morph*.csv` |
+| 22 second official ES | `official_es.py results/terminal_guidance_best.npy 3600 results/best_official_es_tg.npy 11 0.5` | → `best_official_es_tg.npy` (2.1237); third run `official_es.py results/best_official_es_tg.npy 7200 results/best_official_es_tg2.npy 13 0.3`: no gain |
 | 4.2 seeds comparison | `compare_seeds.py 2000 10` | `tracks.pkl`, `refined_forms.npy` → `docs/img/compare_seeds.png` |
 | report | `figures.py`, `diagrams.py`, `scaling.py`, `per_scenario.py` | → `docs/img/` |
 | rover paths | `rover_paths.py [--plot]`, `rover_animation.py [map scenario]`, `rover_viewer.py`, `stage_paths.py [--plot]`, `race_animation.py [map scenario]`, `maps_overview.py`, `form_speeds.py` | submission → `rover_paths.pkl`, `docs/img/rover_paths.png`, `rover_animation_*.gif`, `docs/viewer/rover_viewer.html`, `docs/img/maps.png`; 4 stages → `stage_paths.pkl`, `docs/img/stage_paths.png`, `race_map3_sc2.gif` |
-| submission | `make_submission.py <candidate .npy> ...` | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
+| submission | `make_submission.py <candidate .npy> ...`; `check_submission.py` (re-scores the file) | → `submission/morphing-rovers.json` (checked with `udp.fitness`) |
 
 `scripts/_paths.py` is the shared set-up imported by every script (import path and working directory).
