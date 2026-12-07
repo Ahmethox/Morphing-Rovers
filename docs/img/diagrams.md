@@ -3,7 +3,6 @@
 ## pipeline
 
 ```mermaid
-```mermaid
 flowchart TD
     s[("6 maps + 30 scenarios")]
     c["Hand-designed controller:<br/>wires steer to the sample"]
@@ -25,13 +24,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class s data
 ```
-```
 
 ![pipeline](diag_pipeline.png)
 
 ## velocity_kmeans
 
-```mermaid
 ```mermaid
 flowchart TD
     s[("Terrain patches along<br/>the 30 straight paths")]
@@ -55,13 +52,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class s data
 ```
-```
 
 ![velocity_kmeans](diag_velocity_kmeans.png)
 
 ## multi_fidelity
 
-```mermaid
 ```mermaid
 flowchart TD
     s(["Start: k-means forms,<br/>theta = 0.35"])
@@ -87,13 +82,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class t data
 ```
-```
 
 ![multi_fidelity](diag_multi_fidelity.png)
 
 ## dp_morph
 
-```mermaid
 ```mermaid
 flowchart TD
     s[("Speeds v[form, pixel]<br/>of one track")]
@@ -122,13 +115,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class s data
 ```
-```
 
 ![dp_morph](diag_dp_morph.png)
 
 ## trust_region
 
-```mermaid
 ```mermaid
 flowchart TD
     s(["Current chromosome x,<br/>radius r"])
@@ -159,13 +150,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class t data
 ```
-```
 
 ![trust_region](diag_trust_region.png)
 
 ## mann_whitney_dp
 
-```mermaid
 ```mermaid
 flowchart TD
     s[("Final costs of two methods<br/>a (n runs), b (m runs)")]
@@ -189,13 +178,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class s data
 ```
-```
 
 ![mann_whitney_dp](diag_mann_whitney_dp.png)
 
 ## fastsim
 
-```mermaid
 ```mermaid
 flowchart TD
     s[("Track: terrain patch at<br/>every pixel (built once)")]
@@ -222,13 +209,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class s data
 ```
-```
 
 ![fastsim](diag_fastsim.png)
 
 ## es_one_fifth
 
-```mermaid
 ```mermaid
 flowchart TD
     s(["Parent x, step sigma"])
@@ -255,13 +240,11 @@ flowchart TD
     classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
     class q,b diamond
 ```
-```
 
 ![es_one_fifth](diag_es_one_fifth.png)
 
 ## dijkstra_bound
 
-```mermaid
 ```mermaid
 flowchart TD
     s[("Grid nodes every 8 px<br/>in a corridor around the line")]
@@ -287,13 +270,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class s data
 ```
-```
 
 ![dijkstra_bound](diag_dijkstra_bound.png)
 
 ## genetic
 
-```mermaid
 ```mermaid
 flowchart TD
     s(["Population: x0 +<br/>15 mutated copies"])
@@ -320,13 +301,11 @@ flowchart TD
     classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
     class f,b diamond
 ```
-```
 
 ![genetic](diag_genetic.png)
 
 ## dagger
 
-```mermaid
 ```mermaid
 flowchart TD
     s[("Dataset D: states along<br/>oracle-steered runs")]
@@ -350,13 +329,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class s data
 ```
-```
 
 ![dagger](diag_dagger.png)
 
 ## random_search
 
-```mermaid
 ```mermaid
 flowchart TD
     s(["best = none"])
@@ -381,13 +358,11 @@ flowchart TD
     classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
     class q,t diamond
 ```
-```
 
 ![random_search](diag_random_search.png)
 
 ## controller
 
-```mermaid
 ```mermaid
 flowchart TD
     a[("Input: angle error<br/>to the sample")]
@@ -407,13 +382,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class a,v data
 ```
-```
 
 ![controller](diag_controller.png)
 
 ## random_features
 
-```mermaid
 ```mermaid
 flowchart TD
     s[("Random fixed conv and hidden<br/>weights (terrain-only features)")]
@@ -435,13 +408,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class s data
 ```
-```
 
 ![random_features](diag_random_features.png)
 
 ## terminal_guidance
 
-```mermaid
 ```mermaid
 flowchart TD
     d[("Input: relative distance<br/>d/d0 to the sample")]
@@ -464,13 +435,11 @@ flowchart TD
     classDef data fill:#f3e8fd,stroke:#7b3fc4,color:#111
     class d,a data
 ```
-```
 
 ![terminal_guidance](diag_terminal_guidance.png)
 
 ## heldout
 
-```mermaid
 ```mermaid
 flowchart TD
     s(["Start uniform in the allowed area"])
@@ -491,7 +460,6 @@ flowchart TD
     class s,r round
     classDef diamond fill:#fff4e5,stroke:#e08a00,color:#111
     class q diamond
-```
 ```
 
 ![heldout](diag_heldout.png)
