@@ -11,7 +11,7 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   All convolution weights are 0. The mode output is a constant positive bias (greedy morphing).
 - **Why:** a random network (or the official example, f = 7.985) wanders; reaching the sample at all is
   the first requirement of the objective. With this controller and plain all-ones masks the rover
-  reaches **all 30 samples**: f = **2.686**.
+  reaches **all 30 samples**: f = **2.685**.
 - **Complexity:** building the chromosome O(n), n = 19 133. One evaluation of all scenarios
   O(S · T · c): S = 30 scenarios, T ≤ 500 steps, c = cost of one forward pass (≈ 1.5·10^5 multiply-adds,
   dominated by the 8 convolution filters on the 89×89 view).
@@ -37,7 +37,7 @@ Every algorithm or design choice gets an entry: **what**, **why**, **complexity*
   A (1+1)-ES with the 1/5 success rule then optimises C directly (k-means optimises it only indirectly).
 - **Why:** a form moves fast on terrain that looks like it, so the best forms are "typical terrains".
   Masks: all-ones C = 2.563 → k-means C = 1.464 → ES C = 1.458.
-  Official fitness: **2.686 → 2.228 → 2.207**.
+  Official fitness: **2.685 → 2.228 → 2.207**.
 - **Our modification:** the mean update is not guaranteed to lower C (V is not a squared distance; a test
   on random data showed C rising), so our variant keeps the best forms seen over the iterations.
 - **Complexity:** one cost evaluation O(k · N · 121) with k = 4 forms and N patches; k-means

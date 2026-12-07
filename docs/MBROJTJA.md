@@ -5,6 +5,47 @@ pyetjeve të profesorit. Detajet teknike janë te [DECISIONS.md](DECISIONS.md) d
 
 ---
 
+## 0. Demoja para profesorit, hap pas hapi
+
+Hap VS Code → *Terminal → New Terminal* (PowerShell). Kodi nuk ka nevojë për internet. Shkruaj:
+
+```powershell
+cd "C:\Users\Ritech\Documents\GitHub\Morphing Rovers\Morphing-Rovers"
+```
+(thonjëzat duhen, sepse emri i dosjes ka hapësira). Pastaj, sipas radhës:
+
+| # | komanda | sa zgjat | çfarë del | çfarë thua |
+|---|---|---|---|---|
+| 1 | `.venv\Scripts\python scripts\check_submission.py` | ~20 s | `19133 genes ... all inside the bounds: True` dhe `official udp.fitness = 2.123711` | "Ky është skedari që dorëzojmë, i vlerësuar me funksionin zyrtar të ESA-s, jo me kodin tonë." |
+| 2 | `.venv\Scripts\python scripts\rover_paths.py` | ~30 s | `fitness 2.123711, reached 27/30, form switches per run 25.1` | "Të njëjtat 30 udhëtime, tani të regjistruara hap pas hapi për figurat: 27 mostra nga 30." |
+| 3 | `start docs\viewer\rover_viewer.html` | menjëherë | hapet faqja në shfletues | shih më poshtë |
+| 4 | `.venv\Scripts\python -m pytest -q` | ~2 min | `220 passed` (warnings nga kodi zyrtar nuk janë gabime) | "Çdo algoritëm ka teste: Dijkstra dhe DP kundrejt brute force, rrjeti dhe shpejtësia kundrejt kodit zyrtar." |
+
+Hapin 4 mund ta nisësh i pari dhe të flasësh ndërkohë që punon.
+
+**Në faqen interaktive** (hapet te harta 3, skenari 2, kalimi i kanionit):
+- **Play** ose tasti **Space**: roveri ecën; ngjyra e vijës = forma aktive. Shiritat djathtas tregojnë sa shpejt
+  do të ecte secila nga 4 format në atë hap (★ = më e shpejta).
+- **G** (ose kutia "compare with the starting solution"): shfaqet roveri gri i zgjidhjes fillestare (maska të gjitha 1, 2.685).
+  Ai mbetet shumë prapa: kjo tregon me sy sa vlejnë format.
+- **N / P**: skenari tjetër / i mëparshëm; **← / →** një hap (me Shift 10 hapa); **Home / End** fillimi / fundi.
+- Në listë zgjidh **map 5 · scenario 5** dhe shko në fund: këtu roveri e merr mostrën që ndodhet 1.6 px jashtë
+  zonës së lejuar (Vendimi 19). Në fund të listës janë 12 skenarë të rinj, që zgjidhja nuk i ka parë kurrë.
+
+**Nëse diçka nuk punon:**
+- `python` hap Microsoft Store ose thotë "not found": përdor gjithmonë `.venv\Scripts\python`, jo `python`.
+- "cannot find path": nuk je në dosjen e projektit, përsërit komandën `cd` me thonjëza.
+- Faqja nuk hapet me `start`: hap File Explorer → `docs\viewer` → kliko dy herë `rover_viewer.html`.
+
+**Fitness-i me fjalë të thjeshta.** Për çdo skenar: `(hapat që u deshën / hapat minimalë) × (1 + distanca e mbetur /
+distanca fillestare)`. Hapat minimalë = vija e drejtë me shpejtësi maksimale (11 px për hap). Nëse roveri
+arrin, distanca e mbetur është pothuajse 0 (≤ 6 px) dhe mbetet vetëm sa herë më i ngadaltë ishte se ideali. Fitness-i është
+mesatarja mbi 30 skenarët; **më i vogël = më mirë**, 1.0 do të ishte perfekt (i pamundur në praktikë).
+Krahasimi: rover i rastësishëm 9.36, shembulli i ESA-s 7.985, zgjidhja fillestare jonë 2.685, **ne 2.1237**:
+mesatarisht roveri ynë është rreth 2 herë më i ngadaltë se një vijë e drejtë me shpejtësi maksimale.
+
+---
+
 ## 1. Problemi me dy fjali
 Kemi 30 rovera në 6 harta të Marsit. Duhet të dizajnojmë **një** rover (4 forma + një rrjet neural që e drejton)
 që secila kopje e tij të arrijë mostrën e vet sa më shpejt. Rezultati matet me
@@ -19,7 +60,7 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 
 | hapi | ideja me fjalë të thjeshta | rezultati |
 |---|---|---|
-| 1. Kontrollues me dorë | Shkruajmë vetë peshat e rrjetit: një "tel" neuronesh e kthen roverin drejt mostrës (kontrollues proporcional). | 7.985 → **2.686** |
+| 1. Kontrollues me dorë | Shkruajmë vetë peshat e rrjetit: një "tel" neuronesh e kthen roverin drejt mostrës (kontrollues proporcional). | 7.985 → **2.685** |
 | 2. Velocity k-means | Format duhet t'i ngjajnë terrenit. Mbledhim copa terreni 11×11 përgjatë rrugëve dhe i grupojmë në 4 grupe (k-means, por "distanca" është funksioni zyrtar i shpejtësisë). | **2.228** |
 | 3. (1+1)-ES mbi surrogatin | Përmirësojmë format direkt për "kohën e udhëtimit" pa simuluar. | **2.207** |
 | 4. Simulator i shpejtë + prag θ | Kuptuam që roveri humbet kohë pas çdo ndërrimi forme (cooldown 8 hapa). Ndërtuam një simulator 1-D 75× më të shpejtë dhe rregullin "ndërro formë vetëm kur je i ngadaltë". | **2.167** |
@@ -35,6 +76,8 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
 | 14. Skenarë të rinj (held-out) | 60 skenarë të rinj në të njëjtat harta, kurrë të përdorur për akordim. Hapat strukturorë (GA + θ) japin po aq fitim; akordimi i fundit dhe drejtimi në fund jo (Vendimi 20). | sa është aftësi, sa përshtatje |
 | 15. Pragu θ afër fundit | Provuam që afër mostrës roveri të ndërrojë formë më rrallë ose më shpesh. Të dyja ishin më keq; θ konstant mbetet zgjidhja e duhur (Vendimi 21). | negativ |
 | 16. ES i dytë zyrtar | Pas rregullit të ri, të njëjtët 44 parametra u akorduan sërish 60 min me simulatorin zyrtar (Vendimi 22). Në skenarët e rinj nuk ndryshon asgjë: është përshtatje me 30 skenarët. | **2.1237** (dorëzuar) |
+| 17. ES i tretë zyrtar | I njëjti kërkim edhe 120 min me hap më të vogël (σ 0.3), 1 448 vlerësime: asnjë përmirësim. Rreth kësaj pike ES-ja nuk gjen më hap më të mirë. | negativ, mbetet 2.1237 |
+| 18. Pamjet | Regjistrimi i çdo udhëtimi zyrtar hap pas hapi: figura, animacione, faqe interaktive (pyetjet 21, 23, 24). | shpjegon dhe zbuloi Vendimin 19 |
 
 ---
 
@@ -117,7 +160,9 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
    ndërrimit me prag të "lidhur" në rrjet, kufijtë me Dijkstra dhe DP, dhe skema multi-fidelity.
 7. **Si e dini që kodi është korrekt?**
    Testet: struktura e kromozomit kundrejt rrjetit zyrtar, funksioni i shpejtësisë kundrejt atij zyrtar,
-   Dijkstra dhe DP kundrejt brute force, optimizuesit mbi funksionin sferë. `python tasks.py test`.
+   Dijkstra dhe DP kundrejt brute force, optimizuesit mbi funksionin sferë: 220 teste
+   (`.venv\Scripts\python -m pytest -q`). Dhe rezultati përfundimtar nuk vjen nga kodi ynë: skedari i dorëzimit
+   vlerësohet me `udp.fitness` zyrtar (`scripts\check_submission.py` → 2.123711).
 8. **Pse roveri nuk i arrin 3 mostra?**
    Të tria kanë rrugë shumë të gjata (T_min > 200 hapa): me shpejtësi mesatare ~0.6 nuk mjaftojnë 500 hapat.
    Më parë humbnim edhe një të katërt (harta 5, skenari 5), që është rast i veçantë: mostra ndodhet 1.6 piksel
@@ -169,8 +214,8 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     në rrjetin e pikselëve, rregullat zyrtare të ndërrimit); nuk vërtetojnë që asnjë kontrollues tjetër nuk mund
     të shkojë më poshtë. (b) Simulatori i shpejtë ndjek një rrugë të fiksuar, ndërsa roveri i vërtetë kthehet;
     prandaj krahasimet e metodave në 4.2 janë krahasime mbi surrogatin, nga një pikë fillestare dhe me një buxhet.
-    (c) Gara vlerëson pikërisht 30 skenarët ku e akorduam zgjidhjen, pra 2.139 nuk është vlerësim për harta
-    të reja. (d) Mostrat janë të vogla (18 drejtime, 10 seed-e): p-vlerat janë të sakta, por madhësia e efektit
+    (c) Gara vlerëson pikërisht 30 skenarët ku e akorduam zgjidhjen, pra 2.1237 nuk është vlerësim për
+    skenarë të rinj (pyetja 22). (d) Mostrat janë të vogla (18 drejtime, 10 seed-e): p-vlerat janë të sakta, por madhësia e efektit
     ka pasiguri. (e) Kohët janë matur në një laptop; krahasojmë *pjerrësitë* me teorinë, jo sekondat.
 17. **Cila pjesë e zgjidhjes kontribuon më shumë?**
     E matëm me një studim ablacioni (Vendimi 17, `scripts/ablation.py`): nisemi nga zgjidhja finale dhe
@@ -184,9 +229,10 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     +1.57 në hartën 5/4), por pa ndërrim roveri del *më mirë* në 6 nga 30 skenarë, dhe rregulli "ndërro sa herë
     lejohet" e mbledh mostrën e hartës 5/5 që ne e humbisnim para Vendimit 19. Një kromozom i vetëm duhet të shërbejë për të 30
     skenarët, prandaj zgjidhja jonë është kompromisi më i mirë, jo rregulli më i mirë për çdo skenar.
-18. **A është 2.139 një rezultat i qëndrueshëm?**
+18. **A është rezultati juaj i qëndrueshëm?**
     Është i saktë: 30 skenarët janë fiks dhe simulimi është determinist, kështu që kushdo që e ekzekuton merr
-    2.139263. Por nuk është i "gjerë": e matëm duke lëvizur një parametër në kohë (`scripts/sensitivity.py`).
+    2.123711 (`scripts\check_submission.py`). Por nuk është i "gjerë". Këtë e matëm te zgjidhja 2.139 (para
+    Vendimit 19, i cili ndryshon vetëm fundin e rrugës), duke lëvizur një parametër në kohë (`scripts/sensitivity.py`).
     Për θ ka një luginë të vërtetë (≈ 2.145 rreth vlerës sonë), por për fitimin e drejtimit një ndryshim prej
     vetëm 2 % jep 2.172. Pra ES-ja zgjodhi një "gropë" të ngushtë mes qindra vlerësimeve të zhurmshme. Kjo
     është arsyeja pse nuk pretendojmë që zgjidhja do të jepte 2.139 në harta të tjera, dhe pse asnjë model
@@ -244,3 +290,27 @@ zgjat ~9–29 sekonda, dhe pothuajse çdo vektor i rastësishëm është i padob
     Përfundimi i ndershëm: hapat e bazuar në strukturë janë aftësi e vërtetë e roverit; përmirësimet e fundit,
     në shifrën e katërt dhe në mostrën te kufiri, janë përshtatje me 30 skenarët zyrtarë. Për garën ato numërojnë
     (ajo vlerëson pikërisht këta 30), por nuk pretendojmë se e bëjnë roverin më të mirë në përgjithësi.
+23. **Sa shpesh është roveri në formën e tij më të shpejtë? Pse jo gjithmonë?**
+    E matëm në të 30 udhëtimet zyrtare (`scripts/form_speeds.py`; gjatë regjistrimit ruajmë shpejtësinë e
+    *të 4 formave* në çdo hap). Nga 8 958 hapa, roveri është në formën më të shpejtë në **44.6 %**. Shpejtësia e
+    humbur ndahet kështu:
+    - **73 %** në hapat kur ndërrimi është i *ndaluar* nga cooldown-i (8 hapa pas çdo ndërrimi). Këtë e
+      vendos rregulli zyrtar, jo rrjeti ynë.
+    - **17 %** në hapin kur roveri ndërron (kodi zyrtar e llogarit shpejtësinë para ndërrimit).
+    - **10 %** kur ndërrimi lejohej, por rrjeti zgjodhi të mos ndërronte (pragu θ).
+    Pra pjesa më e madhe e humbjes nuk varet nga vendimi ynë. Nga 753 ndërrime, **64 %** e paguan veten (forma
+    e re ishte më e shpejtë gjatë kohës që roveri qëndroi në të), 36 % jo. Ato të gabuarat kushtojnë rreth 0.06
+    nga shpejtësia për hap, që përputhet me ~10 % që do të fitonte parashikimi përpara (pyetja 11, Vendimi 14).
+24. **Pse bëtë faqen interaktive? Çfarë tregon që figurat nuk e tregojnë?**
+    Figura tregon vetëm rrugën; faqja tregon *çdo hap*: formën aktive, shpejtësinë e secilës formë (★ = më e
+    shpejta), distancën deri te mostra, numrin e ndërrimeve dhe sa hapa roveri ka qenë në formën më të
+    shpejtë deri atje. Ajo është HTML + JavaScript pa
+    librari, punon pa internet, dhe të dhënat vijnë nga simulatori zyrtar (pyetja 21). Krahasimi me zgjidhjen
+    fillestare (tasti G) e tregon me sy fitimin: në hartën 3/2 roveri ynë arrin në 186 hapa, ai fillestar në
+    280. Në 12 skenarët e rinj diferenca është më e vogël dhe e përzier (mesatarisht 1.87 kundrejt 1.97, ne
+    më mirë në 6 nga 12), që është i njëjti përfundim si te pyetja 22.
+25. **Çfarë do të bënit me më shumë kohë?**
+    (a) Një rrjet që llogarit shpejtësinë e secilës formë mbi terrenin përpara, që ndërrimi të bëhet vetëm kur
+    paguan (deri në −10 %, Vendimi 14). (b) Drejtim që shmang terrenin e ngadaltë (kufiri Dijkstra 1.887 tregon
+    hapësirë). (c) Akordim mbi më shumë skenarë (p.sh. 30 zyrtarë + 60 të rinj), që përmirësimet të jenë aftësi
+    dhe jo përshtatje me 30 skenarët.
