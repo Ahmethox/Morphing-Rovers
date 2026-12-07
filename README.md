@@ -103,8 +103,8 @@ algorithm) on small, meaningful parts of the vector.
 Notation: $n = 19\,133$ genes, $S$ scenarios, $T \le 500$ steps, $c$ = cost of one network pass,
 $N$ terrain patches, $k = 4$ forms, $L$ = total path length in pixels, $E$ = number of evaluations.
 
-Overview of the whole pipeline (diagrams of our own algorithms: `scripts/diagrams.py`, Mermaid source in
-[docs/img/diagrams.md](docs/img/diagrams.md)):
+Overview of the whole pipeline. A diagram of every algorithm below is in [docs/DIAGRAMS.md](docs/DIAGRAMS.md)
+(`scripts/diagrams.py`).
 
 ![pipeline](docs/img/diag_pipeline.png)
 
@@ -118,8 +118,6 @@ return best
 ```
 Time $O(E \cdot S \cdot T \cdot c)$, space $O(n)$.
 
-![random search](docs/img/diag_random_search.png)
-
 #### 3.2 Hand-designed steering controller — `controller.steering_chromosome`
 ```
 x ← zeros; all activations ← Hard-Tanh (identity on [-1, 1])
@@ -129,8 +127,6 @@ threshold: wire efficiency the same way; W_out[0, 1] ← -10; b_out[0] ← 10·�
 ```
 Result: $\omega = \mathrm{clip}(\text{angle error}, \pm\pi/4)$, a proportional controller.
 Time $O(n)$ to build, no search.
-
-![controller](docs/img/diag_controller.png)
 
 #### 3.3 Velocity k-means for the masks — `masks.velocity_kmeans`, `masks.refine_es`
 ```
@@ -144,8 +140,6 @@ best of 10 restarts, then (1+1)-ES on C (see 3.5)
 ```
 One cost evaluation $O(k N \cdot 121)$; k-means $O(R \cdot I \cdot k N \cdot 121)$ for $R$ restarts and
 $I$ iterations; space $O(kN)$.
-
-![velocity k-means](docs/img/diag_velocity_kmeans.png)
 
 #### 3.4 Fast 1-D simulator — `fastsim.run_track`
 ```
@@ -167,8 +161,6 @@ products per evaluation; then ~23 ms, because the replay loop runs on Python lis
 all run on this one loop: `run_track(..., gate=G)` adds the condition `G[form, p]` (a precomputed bool
 array), e.g. the look-ahead rules of Decision 14 are gates, not separate simulators.
 
-![fast simulator](docs/img/diag_fastsim.png)
-
 #### 3.5 (1+1) Evolution Strategy with the 1/5 rule — `optimizers.one_plus_one_es`
 ```
 x ← x0; σ ← σ0
@@ -178,8 +170,6 @@ while budget left:
     else:           σ ← σ · 1.5^(−1/16)
 ```
 Time $O(E \cdot (n + \text{cost}(f)))$, space $O(n)$.
-
-![(1+1)-ES](docs/img/diag_es_one_fifth.png)
 
 #### 3.6 Genetic algorithm — `optimizers.genetic_algorithm`
 ```
@@ -194,14 +184,10 @@ while budget left:
 ```
 Time $O(G \cdot P \cdot (n + \text{cost}(f)))$, space $O(P \cdot n)$.
 
-![genetic algorithm](docs/img/diag_genetic.png)
-
 #### 3.7 Multi-fidelity tuning — `algorithms.tune_official`
 Coarse search (3.5/3.6) on the fast simulator, then a (1+1)-ES on 6 numbers
 $[\theta, \text{gain}, s_0..s_3]$ ($s_i$ scales mask $i$) with the exact official objective.
 Time $O(E \cdot S \cdot T \cdot c)$ with small $E$ (tens), space $O(n)$.
-
-![multi-fidelity](docs/img/diag_multi_fidelity.png)
 
 #### 3.8 Dijkstra lower bound for steering — `pathplan.corridor_bound`, `pathplan.dijkstra`
 ```
@@ -213,8 +199,6 @@ while heap: (d, u) ← pop min; skip if done; mark done; stop at goal
     for each neighbour w: if d + cost(u, w) < dist[w]: dist[w] ← d + cost(u, w); push (dist[w], w)
 ```
 Time O(V) view extractions + O((V + E) log V) for Dijkstra (E = 8V), space O(V).
-
-![Dijkstra bound](docs/img/diag_dijkstra_bound.png)
 
 #### 3.9 Dynamic programme for the morph timing — `fastsim.optimal_schedule_steps`
 ```
@@ -229,8 +213,6 @@ return steps[0, form 0, 0]
 ```
 Time and space O(L · k · 9).
 
-![DP morph timing](docs/img/diag_dp_morph.png)
-
 #### 3.10 DAgger: imitation of the Dijkstra oracle — `imitation.py`
 ```
 D ← (view, state, oracle turn) along runs steered by the oracle
@@ -241,8 +223,6 @@ return the round with the best official fitness
 ```
 Time O(R · (S · T · c + epochs · |D| · c_train)), space O(|D| · 89²).
 
-![DAgger](docs/img/diag_dagger.png)
-
 #### 3.11 Random-feature morph policy — `morphpolicy.py`
 ```
 random fixed conv + hidden weights such that φ(view) = h3[2..39] depends on the terrain only
@@ -251,8 +231,6 @@ morph ⇔ w·φ(view) − c · efficiency_prev + b > 0
 optimise (w, c, b) ∈ R^40 with the (1+1)-ES on the fast simulator (or on the official one, Decision 10)
 ```
 Feature tracks O(L) view extractions; one fast evaluation O(L · 38 + S · T); space O(L · 38).
-
-![random-feature policy](docs/img/diag_random_features.png)
 
 #### 3.12 Trust-region model management — `trustregion.py`
 The fast simulator is only trustworthy close to the chromosome whose path it was recorded on (Decision 12),
@@ -268,8 +246,6 @@ repeat until the time is up:
 ```
 Never worse than the start (only verified improvements are accepted). Time per round
 O(S · (T · c + L/res) + inner_evals · cost(m) + S · T · c); space O(n + Σ L/res · 121).
-
-![trust region](docs/img/diag_trust_region.png)
 
 #### 3.13 Exact Mann-Whitney test by dynamic programming — `stats.mann_whitney_p`, `stats.u_counts`
 Used to compare stochastic optimisers over seeds (Decision 15). Under "no difference" every split of the
@@ -304,8 +280,6 @@ chromosome), 4 genes written; no extra cost per step. The grid search costs G si
 H · 30 runs for the H hits, O((G + 30 H) · T · c). Result: every offset from −8° to −25° (towards the inside of the
 border) collects the sample at every radius tried, every positive offset misses it; the best grid point, r = 0.008 and −14°, gives
 2.1393 → **2.1253** with no scenario worse.
-
-![terminal guidance](docs/img/diag_terminal_guidance.png)
 
 ![terminal guidance: last steps and grid](docs/img/terminal_guidance.png)
 
@@ -362,8 +336,6 @@ Per scenario the picture is mixed: morphing matters most on maps 3–5 (up to +1
 never morphing is better in 6 of 30 scenarios, and the greedy rule even collects the missed sample of map 5/5;
 one chromosome has to be the best *compromise* over all 30.
 
-![ablation per scenario](docs/img/ablation_scenarios.png)
-
 **Sensitivity** (`scripts/sensitivity.py`): the official fitness along one parameter, all others as
 submitted. θ has a real valley (≈ 2.145 for θ ∈ [0.333, 0.353]); the gain has none: a 2 % change already
 gives 2.172, and the whole line jumps between 2.159 and 2.195. The submitted point is a narrow pit that the
@@ -376,13 +348,9 @@ Zoomed in (`scripts/pit_grid.py`, θ × gain, 49 evaluations), the pit is a narr
 3.96–3.97, ≈ 0.03 wide; the best of the 49 combinations is the submission itself, so a joint search of the two
 parameters finds nothing deeper.
 
-![pit grid](docs/img/pit_grid.png)
-
 The four mask scales (the other parameters of the official tuning, `sensitivity.py --scales`) show the same:
 a 1 % change of any one of them costs 0.013–0.034, so the submission is a pit in all six tuned directions, and
-nearby points score clearly worse (2.177 on average, below).
-
-![sensitivity of the mask scales](docs/img/sensitivity_scales.png)
+nearby points score clearly worse (2.177 on average, next paragraph).
 
 **Luck or search?** (`scripts/selection_effect.py`) 300 random points around the submission (all six
 parameters perturbed together) score 2.177 ± 0.0085, none below 2.153. Order statistics give the expected best
@@ -391,8 +359,6 @@ of n independent draws, μ + σ · E[min of n N(0, 1)]: 2.150 even for n = 750, 
 so it is not just the luckiest ticket: the ES followed real structure
 (the θ valley and the gain trench: the 14 trench points of the grid above average 2.146, better than
 the best of 750 random draws) to a pit that random sampling would practically never hit.
-
-![selection effect](docs/img/selection_effect.png)
 
 Training on a subset of 6 scenarios over-fits (subset 2.248 → 2.213, the other 24 get worse 2.147 → 2.162;
 Decision 11), so the final tuning always uses all 30 scenarios.
@@ -426,8 +392,6 @@ the large steps after a restart mostly waste evaluations far from the good point
 
 ![seeds](docs/img/compare_seeds.png)
 
-![Mann-Whitney DP](docs/img/diag_mann_whitney_dp.png)
-
 The same gap appears with the higher-fidelity rollout tracks (terrain every 0.25 px along the real path):
 they reproduce the official fitness of the tuned solution almost exactly (2.1390 vs 2.1403), yet an ES on
 them lowers the surrogate to 2.111 while the official fitness rises to 2.184 (Decision 12). A surrogate that
@@ -435,12 +399,10 @@ is accurate *at* one solution is not accurate *around* it in a chaotic system, s
 final solution was verified on the official simulator.
 
 Even restricting the surrogate to a small trust region does not help (Decision 13): over 5 rounds with the
-radius halved from 5 % to 0.3 % every proposal was rejected. The reason is measured in the figure below:
+radius halved from 5 % to 0.3 % every proposal was rejected. The reason is measured directly (`scripts/roughness.py`):
 changing every gene by only 0.01 % already moves the official fitness by 0.002–0.003, and all 18 random
 perturbations made the tuned solution worse. The objective is piecewise constant on a very fine scale
 (pixel rounding, argmax, thresholds), so no local model can predict it.
-
-![roughness](docs/img/roughness.png)
 
 #### 4.3 Bounds: how far could we still go?
 | model (all 30 scenarios) | value |
@@ -541,12 +503,6 @@ new scenarios the difference is smaller and mixed: mean 1.87 against 1.97, the s
 12. This is the picture of section 4.6: from the starting solution to the submission the score drops by 0.56
 on the official 30 scenarios but by 0.18 on the 60 new ones (2.085 → 1.904, official lengths).
 
-<details><summary>animation of map 5, scenario 5 (the sample just outside the allowed area, collected with the terminal guidance)</summary>
-
-![map 5, scenario 5](docs/img/rover_animation_map5_sc5.gif)
-
-</details>
-
 **What the steps changed, seen on the route (`scripts/stage_paths.py`):** the same three scenarios driven by
 the solution after four steps of the table in 4.1. The routes are almost identical, because every stage
 steers towards the sample; what the forms and the switching rule change is the *speed* along the route. On
@@ -556,16 +512,9 @@ area (the official code checks the border first), which the terminal guidance (D
 
 ![stages on the same scenarios](docs/img/stage_paths.png)
 
-The first and the last of these runs at the same time on map 3/2 (`scripts/race_animation.py`; dark grey,
-dashed: the starting solution with all-ones forms):
-
-![race on map 3, scenario 2](docs/img/race_map3_sc2.gif)
-
-**Best solution — the 4 forms and the routes (scenario 1 of every map; purple dashed = Dijkstra plan, dots coloured
-by the active form):**
+**The 4 forms of the submitted rover** (11×11 masks; `scripts/figures.py`):
 
 ![forms](docs/img/forms.png)
-![trajectories](docs/img/trajectories.png)
 
 #### 4.3b The value of looking ahead (Decision 14)
 If the morph decision could compare the current form with the best form over the next ~32 px of terrain, the
@@ -577,8 +526,6 @@ the view is not rotated, so even oracle features of the view predict it with R²
 Making the forms rotation-symmetric removes the heading problem but costs too much: the best radial forms
 score 2.293 (vs 2.153), one of them is best on 78 % of the terrain and look-ahead gains nothing (Decision 16).
 This is the main direction for future work.
-
-![look-ahead](docs/img/lookahead.png)
 
 #### 4.4 Theory vs measured running time
 `scripts/scaling.py` times our building blocks for growing inputs and fits the slope of log(time) vs
@@ -597,8 +544,6 @@ log(size) (slope 1 = linear; ranges over three runs — small inputs take micro-
 | official evaluation (S scenarios, 1 process) | O(S·T·c) | 1.00–1.01 | ~1.2 s per scenario; 8 processes: 30 scenarios in ~9 s |
 | `stats.u_counts` (DP, n = m) | O(n²m²) = O(n⁴) | 4.13–4.26 | the table has n·m cells per (n, m) sub-problem (`scripts/stats_scaling.py`) |
 | Mann-Whitney by enumeration (n = m) | O(C(2n, n)·n²) | ×4.4–4.8 per +1 in n | exponential: a straight line on a log-linear plot; n = 9 takes 19 s, the DP under 1 ms |
-
-![Mann-Whitney scaling](docs/img/stats_scaling.png)
 
 #### 4.5 All algorithms with the same short budget (`python tasks.py run --budget 60`)
 How to read it:
@@ -650,8 +595,6 @@ second set (`heldout_study.py 10 2026 official`) takes each distance from the of
 redraws only the start and the direction (mean T_min 155): the conclusions are the same.
 
 ![held-out scenarios](docs/img/heldout.png)
-
-![held-out method](docs/img/diag_heldout.png)
 
 * The steps built on structure carry over: the GA on the fast simulator (morph threshold θ, forms for the
   whole terrain) gains as much on new scenarios as on the official ones, the official 6-parameter tuning about
