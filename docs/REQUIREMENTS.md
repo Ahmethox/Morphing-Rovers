@@ -31,4 +31,4 @@ Tick a box (`[x]`) only when it is done **and** verified. `python tasks.py check
 ## Delivery
 - [x] Submission JSON per problem, checked with the official fitness function
 - [x] README report complete (all sections filled)
-- [x] Defense preparation: can explain every algorithm and design decision (docs/MBROJTJA.md: demo, algorithms, 25 questions)
+- [ ] Defense preparation: can explain every algorithm and design decision
